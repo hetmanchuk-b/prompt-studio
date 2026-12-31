@@ -1,6 +1,6 @@
 # Stage 1 · Library
 
-Design approved. Increments 1.1–1.4 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
+Design approved. Increments 1.1–1.5 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
 
 Build a personal library that starts empty. A single card model supports one tag, arbitrary text or a full preset combining dozens of tags with free text. The owner can organize, find, preview, edit and recover cards offline.
 
@@ -41,6 +41,8 @@ Stage changes in the card editor until Save. Cancel discards them. Use the [prev
 - S1-6: Exercise file selection, drop and paste with synthetic images. Remove the source and reopen the preview. Verify metadata removal and thumbnail generation. A failed replacement preserves the previous image. Remove the preview and verify the fallback.
 
 ### 1.5 · Search, favorites and relations · LIB-2
+
+Filter the current view using [discovery rules](01-management.md#interface-and-discovery). Manage [shared tags](01-cards.md#shared-tags) independently from card drafts. Trash arrives in 1.7.
 
 - S1-7: Find cards through each searchable field. Verify favorites and recent edits across restarts. Add a relation, verify both directions and reject self-links, duplicates and contradictory links.
 

@@ -1,4 +1,4 @@
-import { Layers, Pencil, Type } from "lucide-react";
+import { Layers, Pencil, Star, Type } from "lucide-react";
 import { useState } from "react";
 import { previewUrl } from "../../shared/preview.js";
 import type { Card } from "../../shared/card.js";
@@ -12,6 +12,8 @@ export function CardTile({
   m,
   selected,
   select,
+  toggleFavorite,
+  pending,
   edit,
 }: {
   card: Card;
@@ -19,6 +21,8 @@ export function CardTile({
   m: Messages;
   selected: boolean;
   select: () => void;
+  toggleFavorite: () => void;
+  pending: boolean;
   edit: () => void;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
@@ -30,6 +34,10 @@ export function CardTile({
       : count === 1
         ? m.oneTag
         : m.tagCount.replace("{count}", String(count));
+  const starLabel = (card.favorite ? m.favoriteRemove : m.favoriteAdd).replace(
+    "{title}",
+    () => card.title,
+  );
   const editLabel = m.editItem.replace("{title}", () => card.title);
   return (
     <article className="tile" data-selected={selected}>
@@ -81,6 +89,16 @@ export function CardTile({
           )}
         </span>
         <span className="tile-summary">{summary}</span>
+      </button>
+      <button
+        className="icon-btn tile-star"
+        title={starLabel}
+        aria-label={starLabel}
+        aria-pressed={card.favorite}
+        disabled={pending}
+        onClick={toggleFavorite}
+      >
+        <Star size={16} fill={card.favorite ? "currentColor" : "none"} />
       </button>
       <button
         className="icon-btn tile-edit"

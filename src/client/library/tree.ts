@@ -52,6 +52,12 @@ export function filterCards(
   include: boolean,
 ) {
   if (active === "all") return cards;
+  if (active === "favorites") return cards.filter((card) => card.favorite);
+  if (active === "recent")
+    return [...cards].sort(
+      (a, b) =>
+        b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id),
+    );
   if (active === "uncategorized")
     return cards.filter((c) => !c.categoryIds.length);
   const ids = include ? branchIds(categories, active) : new Set([active]);

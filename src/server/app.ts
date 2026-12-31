@@ -4,6 +4,7 @@ import { themes, type Theme } from "../shared/theme.js";
 import { openProfile } from "./profile.js";
 import type { ProfileEnvironment } from "./profile-path.js";
 import { categoryRoutes } from "./category-routes.js";
+import { tagRoutes } from "./tag-routes.js";
 import { cardRoutes } from "./card-routes.js";
 
 export function createServer(env: ProfileEnvironment, port?: number) {
@@ -47,6 +48,9 @@ export function createServer(env: ProfileEnvironment, port?: number) {
   });
   server.register(async (scope) => {
     cardRoutes(scope, profile.cards);
+  });
+  server.register(async (scope) => {
+    tagRoutes(scope, profile.tags);
   });
   server.get("/api/health", () => ({ name: appName }));
   const path = "/api/preferences/theme";

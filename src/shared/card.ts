@@ -19,6 +19,8 @@ export type PartInput =
     } & ({ tagId: string; name?: string } | { name: string; tagId?: string }));
 
 export interface Card {
+  favorite: boolean;
+  aliases: string[];
   previewId: string | null;
   id: string;
   title: string;
@@ -33,6 +35,8 @@ export interface Card {
 }
 
 export interface NewCard {
+  favorite?: boolean;
+  aliases?: string[];
   preview?: string | null;
   title: string;
   parts: PartInput[];

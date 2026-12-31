@@ -2,7 +2,9 @@ import { appName } from "../shared/app.js";
 import { cardMessages } from "./library/card-messages.js";
 import { libraryMessages } from "./library/library-messages.js";
 
+import { tagMessages } from "./library/tag-messages.js";
 export const english = {
+  ...tagMessages,
   ...libraryMessages,
   ...cardMessages,
   appName,

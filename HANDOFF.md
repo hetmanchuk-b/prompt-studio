@@ -1,6 +1,6 @@
 # Handoff
 
-[Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Published 1.1 (`a9d3b22`), 1.2 (`ae79660`) and 1.3 (`7ab9f79`). Increment 1.4 is local.
+[Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Published 1.1 (`a9d3b22`), 1.2 (`ae79660`), 1.3 (`7ab9f79`) and 1.4 (`4eb30d2`). Increment 1.5 is local.
 
 - S1-1 passed. A disposable Stage 0 profile retained its theme and original migration history across two upgrades. A second profile stayed empty.
 - S1-2 passed. Nested ordering, moves, metadata and IDs survived restart. Invalid moves and a simulated write failure left both sibling groups intact. An iterative traversal handled 15,000 levels.
@@ -9,6 +9,8 @@
 - S1-5 passed in Playwright on a disposable Windows profile. Created and edited nested categories and shared cards, canceled edits, switched Grid/List and verified deduplication and persistence. A failed save kept the draft. Weight steps, reset and mixed part reordering passed.
 - S1-6 passed. Playwright exercised selection, drop, synthetic paste, cancel, missing thumbnails, replacement and removal in an isolated profile. API tests covered PNG, JPEG, WebP, size limits, orientation, metadata removal, restart without the source, profile isolation and rollback. See [ADR-004](docs/adr/004-card-previews.md).
 - The 1.4 check passed lint, formatting, type checks, 36 tests and both builds. Both BAT files and browser checks passed in a fresh directory with spaces using the frozen lockfile and cached dependencies including Sharp.
+- S1-7 passed. Playwright checked every search field, Ukrainian aliases, note exclusion, category filtering, failed favorite writes, reload, recent ordering and tag management in both directions. Isolated API tests verified restart, invalid aliases, self-links, reverse duplicates, conflicting pairs and link removal.
+- The 1.5 check passed lint, formatting, type checks, 39 tests, both builds and the Windows launcher suite. An in-memory 1.4 migration fixture retained card content, tag identity, timestamps and preview bytes.
 - Windows launcher checks passed with the compiled library API. A foreign origin could not create a category. A category and card survived restart without appearing in launcher output or the checkout.
 
 [Stage 0](docs/specs/00-foundation.md) · Windows x64. Published 0.1 (`0ce82b8`), 0.2 (`2c0e948`) and 0.3 (`a7c24c0`) on main.
@@ -25,4 +27,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: review 1.4 for publication. The next increment is 1.5 (search, favorites and relations).
+Next action: review 1.5 for publication. The next increment is 1.6 (selection and bulk actions).

@@ -21,6 +21,8 @@ const body = {
   minProperties: 1,
   properties: {
     title: string,
+    favorite: { type: "boolean" },
+    aliases: { type: "array", items: string },
     preview: { ...nullableString, maxLength: encodedLimit },
     description: nullableString,
     notes: nullableString,

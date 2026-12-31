@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 import { randomUUID } from "node:crypto";
 import { toUSVString } from "node:util";
+import { normalizeAliases } from "../domain/aliases.js";
 import { effectiveWeight } from "../domain/weights.js";
 import type { Card, CardPatch, NewCard, PartInput } from "../shared/card.js";
 import type { Preview } from "./previews.js";
@@ -27,14 +28,17 @@ function checkWeight(weight: number | null) {
 type Prepared<T> = Omit<T, "preview"> & {
   preview?: Preview | null | undefined;
 };
-type Header = Omit<Card, "parts" | "categoryIds" | "categoryPositions">;
+type Header = Omit<
+  Card,
+  "parts" | "categoryIds" | "categoryPositions" | "aliases" | "favorite"
+> & { favorite: number };
 type PartRow =
   | { literal: string; tagId: null }
   | { literal: null; tagId: string; name: string; weight: number | null };
 
 export function cardStore(db: Database.Database) {
   const header = db.prepare<[string], Header>(`
-    SELECT id,title,description,notes,default_weight AS defaultWeight,
+    SELECT id,title,favorite,description,notes,default_weight AS defaultWeight,
       created_at AS createdAt,updated_at AS updatedAt,
       (SELECT id FROM card_previews WHERE card_id = cards.id) AS previewId
     FROM cards WHERE id = ?`);
@@ -46,6 +50,26 @@ export function cardStore(db: Database.Database) {
     "SELECT category_id AS id, position FROM card_categories WHERE card_id = ? ORDER BY membership_order",
   );
 
+  const aliasesFor = db
+    .prepare<[string], string>(
+      "SELECT alias FROM card_aliases WHERE card_id=? ORDER BY position",
+    )
+    .pluck();
+  const clearAliases = db.prepare("DELETE FROM card_aliases WHERE card_id=?");
+  const addAlias = db.prepare(
+    "INSERT INTO card_aliases(card_id,position,alias) VALUES (?,?,?)",
+  );
+  function replaceAliases(id: string, aliases: string[]) {
+    let values: string[];
+    try {
+      values = normalizeAliases(aliases);
+    } catch {
+      throw new CardError(400, "Invalid card aliases.");
+    }
+    clearAliases.run(id);
+    values.forEach((alias, index) => addAlias.run(id, index, alias));
+  }
+
   function read(id: string): Card {
     checkText(id);
     const row = header.get(id);
@@ -53,6 +77,8 @@ export function cardStore(db: Database.Database) {
     const links = memberships.all(id);
     return {
       ...row,
+      favorite: Boolean(row.favorite),
+      aliases: aliasesFor.all(id),
       categoryIds: links.map((link) => link.id),
       categoryPositions: Object.fromEntries(
         links.map((link) => [link.id, link.position]),
@@ -142,9 +168,9 @@ export function cardStore(db: Database.Database) {
   }
 
   const save = db.prepare(`
-    INSERT INTO cards (id,title,description,notes,default_weight,created_at,updated_at)
-    VALUES (@id,@title,@description,@notes,@defaultWeight,@createdAt,@updatedAt)
-    ON CONFLICT(id) DO UPDATE SET title=excluded.title, description=excluded.description,
+    INSERT INTO cards (id,title,favorite,description,notes,default_weight,created_at,updated_at)
+    VALUES (@id,@title,@favorite,@description,@notes,@defaultWeight,@createdAt,@updatedAt)
+    ON CONFLICT(id) DO UPDATE SET title=excluded.title, favorite=excluded.favorite, description=excluded.description,
       notes=excluded.notes, default_weight=excluded.default_weight, updated_at=excluded.updated_at`);
 
   const full = db
@@ -167,7 +193,8 @@ export function cardStore(db: Database.Database) {
       const current = id === null ? undefined : header.get(id);
       if (id !== null && !current) throw new CardError(404, "Card not found.");
       const now = new Date().toISOString();
-      const { parts, categoryIds, preview, ...fields } = patch;
+      const { parts, categoryIds, preview, aliases, favorite, ...fields } =
+        patch;
       const row: Header = {
         previewId: null,
         title: "",
@@ -176,6 +203,8 @@ export function cardStore(db: Database.Database) {
         defaultWeight: null,
         ...current,
         ...fields,
+        favorite:
+          favorite === undefined ? (current?.favorite ?? 0) : Number(favorite),
         id: id ?? randomUUID(),
         createdAt: current?.createdAt ?? now,
         updatedAt: now,
@@ -190,6 +219,7 @@ export function cardStore(db: Database.Database) {
       if (preview === null) removePreview.run(row.id);
       else if (preview)
         savePreview.run(randomUUID(), row.id, preview.image, preview.thumbnail);
+      if (aliases) replaceAliases(row.id, aliases);
       if (parts) replaceParts(row.id, parts);
       if (categoryIds) setCategories(row.id, categoryIds);
       return read(row.id);

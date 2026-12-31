@@ -161,7 +161,7 @@
     color: var(--muted-foreground);
   }
   .toolbar-actions {
-    margin-left: auto;
+    margin-left: 4px;
     gap: 14px;
   }
   .btn,
@@ -298,6 +298,19 @@
     border-radius: inherit;
     overflow: hidden;
   }
+  .tile-star {
+    position: absolute;
+    right: 47px;
+    top: 14px;
+  }
+  .tile-star[aria-pressed="true"] {
+    color: var(--accent);
+  }
+  .tiles:not(.as-list) .tile:has(.tile-image) .tile-star {
+    top: 24px;
+    right: 58px;
+    background: var(--card);
+  }
   .tile-edit {
     position: absolute;
     right: 13px;
@@ -380,7 +393,7 @@
     grid-template-columns: 32px 2fr 3fr 1.5fr 60px;
     grid-template-rows: auto;
     gap: 14px;
-    padding: 11px 54px 11px 14px;
+    padding: 11px 86px 11px 14px;
   }
   .as-list .tile-select > span {
     grid-column: auto;
@@ -390,6 +403,7 @@
     min-height: 0;
     -webkit-line-clamp: 1;
   }
+  .as-list .tile-star,
   .as-list .tile-edit {
     top: 50%;
     transform: translateY(-50%);

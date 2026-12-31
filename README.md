@@ -10,6 +10,10 @@ Choose **New card** to combine tags and literal text. Use **Add text** on a fres
 
 Use **Add preview** in the card editor, drop an image into the preview area or paste it into the form. PNG, JPEG and WebP files up to 16 MiB and 32 megapixels are supported. **Save** stores the first frame (the default image for animated PNG) without embedded metadata and a thumbnail in the private profile. Replacing or removing a preview leaves the original file untouched. **Cancel** discards pending changes.
 
+Search the current view by title, prompt, tag, alias or description. Combine words to narrow the results and press Escape to clear the search. Private notes stay out of results. Use the star on a card to toggle **Favorites**. **Recent** lists cards by their last edit, including changes to favorites.
+
+Enter **Card aliases** in the editor to name a single preset in other ways. Open **Manage tags** to add aliases shared by every card using a tag. Link two saved tags as **Related** or **Incompatible**. You can remove the link from either tag. Links leave prompt content unchanged.
+
 ## Run on Windows
 
 1. Install Node.js 24.24.0 with npm. Double-click **Install Prompt Studio.bat** while online. It runs pnpm 11.25.0 through npm, installs locked packages and builds the application. Repeat after updating the source.

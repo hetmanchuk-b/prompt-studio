@@ -16,6 +16,8 @@ Keep the Stage 0 header, themes and English message catalog. Use a collapsible c
 
 Search the personal library by title, prompt content, individual tags, aliases and description. Provide computed views for All Cards, Favorites, Recent (recently edited), Uncategorized and Trash. Exclude trashed items from ordinary views. Favorites and virtual views never duplicate stored cards.
 
+Search within the active view using case-insensitive Unicode substring matching. Each whitespace-separated term must occur in at least one searchable field. Include card aliases and aliases of referenced tags. Exclude private notes. Keep the query when navigating and offer a clear action. Recent shows all cards by last edit, newest first, including creation and favorite changes. Break ties by stable ID. Shared tag edits leave card timestamps unchanged.
+
 ## Selection and actions
 
 Stage 1 uses Manage behavior. Reserve Browse for future click-to-insert behavior.

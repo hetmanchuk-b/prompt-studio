@@ -8,6 +8,9 @@ export const cardMessages = {
     "Drop or paste a PNG, JPEG or WebP image up to 16 MiB and 32 MP.",
   invalidPreview:
     "Cannot use this image. Check its format and size or try another file.",
+  cardAliases: "Card aliases",
+  aliasHint: "One alias per line",
+  invalidCardAliases: "Enter one distinct, nonblank alias per line.",
   cardTitle: "Title",
   cardDescription: "Description",
   cardNotes: "Private notes",

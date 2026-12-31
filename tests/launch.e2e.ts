@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium, type Browser } from "@playwright/test";
+import { checkDiscovery } from "./discovery.e2e.ts";
 import { checkPreviews } from "./preview.e2e.ts";
 import { checkLibrary } from "./library.e2e.ts";
 
@@ -355,6 +356,7 @@ async function main() {
     await checkLibrary(page, screenshot);
     await screenshot("library");
     await checkPreviews(page, screenshot);
+    await checkDiscovery(page, screenshot);
     assert.deepEqual(
       externalRequests,
       [],
@@ -412,4 +414,4 @@ async function main() {
 }
 
 await main();
-process.stdout.write("S0-5/6/7/9 launch and S1-5/6 library checks passed\n");
+process.stdout.write("S0-5/6/7/9 launch and S1-5/6/7 library checks passed\n");

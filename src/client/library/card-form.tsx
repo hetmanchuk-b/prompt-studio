@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Plus, Tag, Text, Trash2 } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
+import { normalizeAliases } from "../../domain/aliases.js";
 import { effectiveWeight } from "../../domain/weights.js";
 import type { Card, NewCard, PartInput } from "../../shared/card.js";
 import type { Category } from "../../shared/category.js";
@@ -49,6 +50,7 @@ export function CardForm({
   const formId = useId();
   const preview = usePreview(card?.previewId);
   const [title, setTitle] = useState(card?.title ?? "");
+  const [aliases, setAliases] = useState(card?.aliases.join("\n") ?? "");
   const [description, setDescription] = useState(card?.description ?? "");
   const [notes, setNotes] = useState(card?.notes ?? "");
   const [defaultWeight, setDefaultWeight] = useState(
@@ -154,10 +156,17 @@ export function CardForm({
       }
     }
 
+    let names: string[];
+    try {
+      names = aliases ? normalizeAliases(aliases.split("\n")) : [];
+    } catch {
+      return setError(m.invalidCardAliases);
+    }
     setSaving(true);
     try {
       await onSave({
         title: title.trim(),
+        aliases: names,
         description: description || (card?.description === "" ? "" : null),
         notes: notes || (card?.notes === "" ? "" : null),
         defaultWeight: parsedDefault,
@@ -345,6 +354,16 @@ export function CardForm({
                 rows={3}
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
+              />
+            </label>
+            <label className="grid gap-1.5 sm:col-span-2">
+              <span className="label">{m.cardAliases}</span>
+              <textarea
+                className="field resize-y"
+                rows={2}
+                value={aliases}
+                placeholder={m.aliasHint}
+                onChange={(e) => setAliases(e.target.value)}
               />
             </label>
             <label className="grid gap-1.5 sm:col-span-2">

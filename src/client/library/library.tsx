@@ -1,5 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  Clock3,
+  Star,
+  Tags,
+  Search,
+  X,
   ChevronDown,
   ChevronRight,
   LayoutGrid,
@@ -22,9 +27,19 @@ import { CardForm } from "./card-form.js";
 import { CardTile } from "./card-tile.js";
 import { EditorDialog } from "./dialog.js";
 import { EmptyArt } from "./empty-art.js";
+import type { Tag } from "../../shared/tag.js";
+import { TagManager } from "./tag-manager.js";
+import {
+  includeTags,
+  updateTag,
+  searchIndex,
+  searchCards,
+} from "./discovery.js";
 
 type Editor =
-  { kind: "card"; card?: Card } | { kind: "category"; category?: Category };
+  | { kind: "tags" }
+  | { kind: "card"; card?: Card }
+  | { kind: "category"; category?: Category };
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, options);
@@ -34,6 +49,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
 export function Library({ messages: m }: { messages: Messages }) {
   const [cards, setCards] = useState<Card[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [query, setQuery] = useState("");
+  const [pending, setPending] = useState("");
+  const [favoriteFailed, setFavoriteFailed] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">(
     "loading",
@@ -54,11 +73,13 @@ export function Library({ messages: m }: { messages: Messages }) {
     Promise.all([
       request<Category[]>("/api/categories", { signal }),
       request<Card[]>("/api/cards", { signal }),
+      request<Tag[]>("/api/tags", { signal }),
     ])
-      .then(([tree, items]) => {
+      .then(([tree, items, shared]) => {
         if (!signal.aborted) {
           setCategories(tree);
           setCards(items);
+          setTags(shared);
           setStatus("ready");
         }
       })
@@ -70,7 +91,14 @@ export function Library({ messages: m }: { messages: Messages }) {
 
   const byId = new Map(categories.map((c) => [c.id, c]));
   const current = byId.get(active);
-  const visible = filterCards(cards, categories, active, include);
+  const index = useMemo(() => searchIndex(cards, tags), [cards, tags]);
+  const visible = searchCards(
+    filterCards(cards, categories, active, include),
+    index,
+    query,
+  );
+  const searching = Boolean(query.trim());
+  const favorites = cards.filter((c) => c.favorite).length;
   const counts = new Map<string, number>();
   for (const card of cards)
     for (const id of card.categoryIds.length
@@ -92,7 +120,7 @@ export function Library({ messages: m }: { messages: Messages }) {
     if (!busy) setEditor(undefined);
   }
   async function save(value: NewCategory | NewCard) {
-    if (!editor || busy) return;
+    if (!editor || editor.kind === "tags" || busy) return;
     setBusy(true);
     try {
       const id =
@@ -133,9 +161,12 @@ export function Library({ messages: m }: { messages: Messages }) {
         choose(saved.id);
       } else {
         const saved = await request<Card>("/api/cards" + suffix, options);
-        setCards(
-          id ? cards.map((c) => (c.id === id ? saved : c)) : [...cards, saved],
+        setCards((old) =>
+          id ? old.map((c) => (c.id === id ? saved : c)) : [...old, saved],
         );
+        setTags((old) => includeTags(old, saved));
+        if (!searchCards([saved], searchIndex([saved], tags), query).length)
+          setQuery("");
         if (!filterCards([saved], categories, active, include).length)
           choose(saved.categoryIds[0] ?? "uncategorized");
         setSelected(saved.id);
@@ -146,19 +177,69 @@ export function Library({ messages: m }: { messages: Messages }) {
     }
   }
 
+  async function toggleFavorite(card: Card) {
+    if (pending) return;
+    setPending(card.id);
+    setFavoriteFailed(false);
+    try {
+      const saved = await request<Card>("/api/cards/" + card.id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ favorite: !card.favorite }),
+      });
+      setCards((old) =>
+        old.map((c) =>
+          c.id !== saved.id
+            ? c
+            : {
+                ...c,
+                favorite: saved.favorite,
+                updatedAt:
+                  c.updatedAt > saved.updatedAt ? c.updatedAt : saved.updatedAt,
+              },
+        ),
+      );
+      if (active === "favorites" && !saved.favorite && selected === saved.id)
+        setSelected("");
+    } catch {
+      setFavoriteFailed(true);
+    } finally {
+      setPending("");
+    }
+  }
   const newCard = () => setEditor({ kind: "card" });
   const newCategory = () => setEditor({ kind: "category" });
   const treeLabel = showTree ? m.hideTree : m.showTree;
+  const views = [
+    { id: "all", label: m.allCards, Icon: Layers3, count: cards.length },
+    { id: "favorites", label: m.favorites, Icon: Star, count: favorites },
+    { id: "recent", label: m.recent, Icon: Clock3, count: undefined },
+    {
+      id: "uncategorized",
+      label: m.uncategorized,
+      Icon: Inbox,
+      count: counts.get("uncategorized") ?? 0,
+    },
+  ];
   const title =
-    current?.name ?? (active === "all" ? m.allCards : m.uncategorized);
+    current?.name ?? views.find((v) => v.id === active)?.label ?? m.allCards;
+  const emptyText = searching
+    ? [m.noMatches, m.searchHelp]
+    : active === "favorites"
+      ? [m.emptyFavorites, m.emptyFavoritesHelp]
+      : current || active === "uncategorized"
+        ? [m.emptyCategory, m.emptyCategoryHelp]
+        : [m.emptyLibrary, m.emptyLibraryHelp];
   const dialogTitle =
-    editor?.kind === "card"
-      ? editor.card
-        ? m.editCard
-        : m.newCard
-      : editor?.category
-        ? m.editCategory
-        : m.newCategory;
+    editor?.kind === "tags"
+      ? m.manageTags
+      : editor?.kind === "card"
+        ? editor.card
+          ? m.editCard
+          : m.newCard
+        : editor?.category
+          ? m.editCategory
+          : m.newCategory;
   if (status !== "ready")
     return (
       <main
@@ -180,25 +261,25 @@ export function Library({ messages: m }: { messages: Messages }) {
       {showTree && (
         <aside className="sidebar" aria-label={m.library}>
           <h2 className="section-title">{m.library}</h2>
+          {views.map(({ id, label, Icon, count }) => (
+            <button
+              key={id}
+              className="nav-row"
+              aria-label={label}
+              aria-current={active === id}
+              onClick={() => choose(id)}
+            >
+              <Icon size={17} />
+              {label}
+              {count !== undefined && <small>{count}</small>}
+            </button>
+          ))}
           <button
             className="nav-row"
-            aria-label={m.allCards}
-            aria-current={active === "all"}
-            onClick={() => choose("all")}
+            onClick={() => setEditor({ kind: "tags" })}
           >
-            <Layers3 size={17} />
-            {m.allCards}
-            <small>{cards.length}</small>
-          </button>
-          <button
-            className="nav-row"
-            aria-label={m.uncategorized}
-            aria-current={active === "uncategorized"}
-            onClick={() => choose("uncategorized")}
-          >
-            <Inbox size={17} />
-            {m.uncategorized}
-            <small>{counts.get("uncategorized") ?? 0}</small>
+            <Tags size={17} />
+            {m.manageTags}
           </button>
           <div className="category-heading">
             <h2 className="section-title">{m.categories}</h2>
@@ -287,6 +368,35 @@ export function Library({ messages: m }: { messages: Messages }) {
               <Pencil size={15} />
             </button>
           )}
+          <div className="relative ml-auto flex w-64 max-w-full items-center">
+            <Search
+              size={15}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 text-muted-foreground"
+            />
+            <input
+              className="field w-full pr-9 pl-9"
+              aria-label={m.searchCards}
+              placeholder={m.searchCards}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSelected("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setQuery("");
+              }}
+            />
+            {query && (
+              <button
+                aria-label={m.clearSearch}
+                className="icon-btn absolute right-1"
+                onClick={() => setQuery("")}
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
           <div className="toolbar-actions">
             <div className="switch" role="group" aria-label={m.displayView}>
               <button
@@ -327,15 +437,26 @@ export function Library({ messages: m }: { messages: Messages }) {
             </label>
           </div>
         )}
+        {favoriteFailed && (
+          <p className="form-error" role="alert">
+            {m.favoriteError}
+          </p>
+        )}
         {visible.length === 0 ? (
           <div className="empty-library">
             <EmptyArt />
-            <h3>{active === "all" ? m.emptyLibrary : m.emptyCategory}</h3>
-            <p>{active === "all" ? m.emptyLibraryHelp : m.emptyCategoryHelp}</p>
-            <button className="btn" onClick={newCard}>
-              <CopyPlus size={16} />
-              {m.createCard}
-            </button>
+            <h3>{emptyText[0]}</h3>
+            <p>{emptyText[1]}</p>
+            {searching ? (
+              <button className="btn" onClick={() => setQuery("")}>
+                {m.clearSearch}
+              </button>
+            ) : (
+              <button className="btn" onClick={newCard}>
+                <CopyPlus size={16} />
+                {m.createCard}
+              </button>
+            )}
           </div>
         ) : (
           <div className={list ? "tiles as-list" : "tiles"}>
@@ -346,6 +467,8 @@ export function Library({ messages: m }: { messages: Messages }) {
                 card={card}
                 category={byId.get(card.categoryIds[0] ?? "")}
                 selected={selected === card.id}
+                pending={!!pending}
+                toggleFavorite={() => void toggleFavorite(card)}
                 select={() => setSelected(card.id)}
                 edit={() => setEditor({ kind: "card", card })}
               />
@@ -357,11 +480,18 @@ export function Library({ messages: m }: { messages: Messages }) {
         <EditorDialog
           title={dialogTitle}
           closeLabel={m.closeDialog}
-          wide={editor.kind === "card"}
+          wide={editor.kind !== "category"}
           busy={busy}
           close={close}
         >
-          {editor.kind === "card" ? (
+          {editor.kind === "tags" ? (
+            <TagManager
+              tags={tags}
+              messages={m}
+              setBusy={setBusy}
+              onChange={(tag) => setTags((old) => updateTag(old, tag))}
+            />
+          ) : editor.kind === "card" ? (
             <CardForm
               card={editor.card}
               messages={m}

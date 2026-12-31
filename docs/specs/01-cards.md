@@ -20,6 +20,7 @@ Optional card fields include description, private notes, aliases, favorite statu
 - A text part has `kind: "text"` and verbatim `text`. A tag part has `kind: "tag"` and either a `tagId` or a `name`. Reuse an exact, case-sensitive name after trimming. If both are supplied they must agree. Reject malformed Unicode and NUL characters.
 - Return the tag ID, name, nullable `weight` and computed `effectiveWeight`. Only finite numbers are valid weights. Use null to reset a default or override.
 - Optional `categoryIds` lists distinct memberships, primary first. An empty array means Uncategorized. Preserve the order of existing cards in each category and append new memberships. Responses include a read-only `categoryPositions` map keyed by category ID for ordering the library view.
+- Optional `favorite` and `aliases` default to false and an empty list. Card and tag aliases are ordered, trimmed, nonblank single lines, unique per owner ignoring case and canonical Unicode differences.
 
 ## Weights
 
@@ -32,6 +33,8 @@ Support direct input, small steps of 0.05, large steps of 0.10 and reset. Reject
 Keep the personal library separate from the future catalog. Multiple cards can reference one tag. Card edits change that card's references without silently renaming shared tags. Card aliases help find a preset independently of tag aliases.
 
 Related and Incompatible are symmetric tag relationships. Reject self-links, duplicate pairs in either direction and conflicting types on one pair. A related tag is a suggestion. Incompatibility is advisory and future warnings must respect character context. Neither relationship changes a prompt automatically.
+
+Manage saved tags independently of card drafts. `GET /api/tags` returns each tag with its ID, name, aliases and relations. `PATCH /api/tags/:id` replaces its aliases. `POST /api/tags/:id/relations` adds a pair using `tagId` and `type` (related or incompatible). `DELETE /api/tags/:id/relations/:targetId` removes it. Return the updated source tag, with 201 for addition and 200 otherwise. Reject invalid pairs with 400 and missing references with 404.
 
 ## Preview and transfer
 
