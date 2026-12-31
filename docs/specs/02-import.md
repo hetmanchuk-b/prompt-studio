@@ -11,7 +11,7 @@ Offer **Download catalog** for [newtextdoc1111/danbooru-tag-csv on Hugging Face]
 | `danbooru_tags.csv`              | Names, source categories, post counts and aliases |          1.57 MB |
 | `danbooru_tags_cooccurrence.csv` | Statistics for tag recommendations                |           103 MB |
 
-Show the source, revision and total download size (about 105 MB) before starting. In 2.1 verify the license, attribution, download and redistribution terms, actual schemas, encoding, quoting, headers, identifiers, filtering, score meanings and recommendation quality. Do not assume a complete Danbooru export. Record the verified mapping and any constraints before enabling the source. Keep real datasets out of the repository and test fixtures.
+Show the source, revision and total download size (about 105 MB) before starting. Follow the [verified package mapping and usage terms](02-package.md). This is a filtered snapshot. Keep real datasets out of the repository and test fixtures.
 
 Download both files from the same revision through the local service only on explicit request. No startup checks, automatic downloads, uploads of personal data or remote search. Keep the two existing launchers. A fresh installation remains usable offline.
 

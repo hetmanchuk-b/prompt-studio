@@ -6,6 +6,7 @@
   - [Library management](01-management.md) covers categories, views, selection and recovery.
   - [Trash](01-trash.md) defines recovery behavior and the local API.
 - [Stage 2 · Catalog](02-catalog.md) defines eight increments and acceptance cases for LIB-3.
+  - [Package review](02-package.md) records the inspected source files and limitations.
   - [Sources and updates](02-import.md) covers acquisition, validation, identity and reimport.
   - [Catalog experience](02-discovery.md) covers search, recommendations and Library integration.
 

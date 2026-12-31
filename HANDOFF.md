@@ -1,6 +1,10 @@
 # Handoff
 
-[Stage 2 · Catalog](docs/specs/02-catalog.md) product decisions recorded locally. Implementation has not started.
+[Stage 2 · Catalog](docs/specs/02-catalog.md) specification published as `ad10cdd`. Increment 2.1 implemented and verified locally.
+
+- S2-1 passed. The [package review](docs/specs/02-package.md) records both verified downloads, terms, schemas and 2,629 unresolved pairs. No implication source was found in the package. Confirm notices before redistribution.
+- Migration 0007 and [catalog identity](docs/adr/006-catalog-identity.md) passed source, rename, collision and relationship checks. Two opens of a populated Stage 1 profile retained migration history, IDs, card parts, memberships, aliases, relations, preview bytes and Trash. A second profile remained empty.
+- The 2.1 check passed lint, formatting, type checks, 52 tests, both builds and Windows launcher and Library Playwright checks. No real dataset was added to the checkout.
 
 [Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Published 1.1 (`a9d3b22`), 1.2 (`ae79660`), 1.3 (`7ab9f79`), 1.4 (`4eb30d2`), 1.5 (`9a4c1c8`), 1.6 (`e677f6c`) and 1.7 (`eb1607c`). Stage 1 is complete.
 
@@ -34,4 +38,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: review the Stage 2 specification with the owner. Begin 2.1 with the source and licensing review before implementing import adapters.
+Next action: review 2.1 with the owner before starting 2.2 (explicit package download and local CSV import).
