@@ -37,4 +37,8 @@ Related and Incompatible are symmetric tag relationships. Reject self-links, dup
 
 Accept PNG, JPEG and WebP through file selection, drag and drop or clipboard paste. Validate image content before replacing an existing preview. Keep one managed image without embedded metadata and generate a thumbnail inside the profile. Leave the source untouched. Allow replacement and removal, and show a fallback for missing images. Galleries are deferred.
 
+For 1.4 limit input to 16 MiB and 32 megapixels. Use the first frame (the default image for animated PNG), apply orientation and encode a full-size PNG and a WebP thumbnail fitting 480 × 320 without enlargement. Reject unsupported or damaged content. Never import filenames or source paths.
+
+Card writes accept an optional base64 `preview` string. Omission preserves the image and null removes it. Save media and card edits atomically. Return only a nullable `previewId`. Serve the image at `GET /api/previews/:id` and its thumbnail at `GET /api/previews/:id/thumbnail`. Replacement assigns a new ID. Removed, replaced or unknown IDs return 404.
+
 For future Library and Full Backup transfers preserve stable IDs, ordered content, weights, card metadata, categories, memberships, positions, tags, aliases, relations and managed previews. Use relative media references. Regenerate thumbnails and exclude local paths and machine secrets. Follow the [transfer scopes](../privacy.md).

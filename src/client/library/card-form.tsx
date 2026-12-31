@@ -5,6 +5,7 @@ import type { Card, NewCard, PartInput } from "../../shared/card.js";
 import type { Category } from "../../shared/category.js";
 import type { Messages } from "../messages.js";
 import { parseWeight, WeightField } from "./weight-field.js";
+import { PreviewField, usePreview } from "./preview-field.js";
 import { editLiteral } from "./text.js";
 
 type DraftPart = {
@@ -46,6 +47,7 @@ export function CardForm({
   messages: m,
 }: CardFormProps) {
   const formId = useId();
+  const preview = usePreview(card?.previewId);
   const [title, setTitle] = useState(card?.title ?? "");
   const [description, setDescription] = useState(card?.description ?? "");
   const [notes, setNotes] = useState(card?.notes ?? "");
@@ -127,7 +129,7 @@ export function CardForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
+    if (saving || preview.busy) return;
     setError("");
     if (!title.trim()) return setError(m.cardTitleRequired);
     if (parts.some((part) => part.kind === "tag" && !part.value.trim()))
@@ -161,6 +163,7 @@ export function CardForm({
         defaultWeight: parsedDefault,
         categoryIds,
         parts: inputs,
+        preview: preview.value,
       });
     } catch {
       setError(m.cardSaveError);
@@ -172,6 +175,13 @@ export function CardForm({
   return (
     <form
       className="editor-form"
+      onPaste={(event) => {
+        const file = event.clipboardData.files[0];
+        if (file) {
+          event.preventDefault();
+          if (!saving) void preview.select(file);
+        }
+      }}
       noValidate
       onSubmit={(event) => void submit(event)}
     >
@@ -187,6 +197,7 @@ export function CardForm({
             />
           </label>
 
+          <PreviewField preview={preview} m={m} saving={saving} />
           <section className="grid gap-3" aria-labelledby={`${formId}-parts`}>
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold" id={`${formId}-parts`}>
@@ -411,7 +422,11 @@ export function CardForm({
         >
           {m.cardCancel}
         </button>
-        <button type="submit" className="btn primary" disabled={saving}>
+        <button
+          type="submit"
+          className="btn primary"
+          disabled={saving || preview.busy}
+        >
           {saving ? m.cardSaving : m.cardSave}
         </button>
       </div>

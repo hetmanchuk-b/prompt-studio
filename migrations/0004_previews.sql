@@ -1,0 +1,6 @@
+CREATE TABLE card_previews (
+  id TEXT PRIMARY KEY NOT NULL,
+  card_id TEXT NOT NULL UNIQUE REFERENCES cards(id) ON DELETE CASCADE,
+  image BLOB NOT NULL,
+  thumbnail BLOB NOT NULL
+) STRICT;

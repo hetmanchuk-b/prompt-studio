@@ -8,6 +8,8 @@ Choose **New category** to create a top-level category or a child of the current
 
 Choose **New card** to combine tags and literal text. Use **Add text** on a fresh card for a text-only preset. Set a default weight, override individual tags or reset them to inherit. Choose the primary category and any additional categories, then save. Edit a card with its pencil button, a double-click or F2. Grid and List display the same saved cards.
 
+Use **Add preview** in the card editor, drop an image into the preview area or paste it into the form. PNG, JPEG and WebP files up to 16 MiB and 32 megapixels are supported. **Save** stores the first frame (the default image for animated PNG) without embedded metadata and a thumbnail in the private profile. Replacing or removing a preview leaves the original file untouched. **Cancel** discards pending changes.
+
 ## Run on Windows
 
 1. Install Node.js 24.24.0 with npm. Double-click **Install Prompt Studio.bat** while online. It runs pnpm 11.25.0 through npm, installs locked packages and builds the application. Repeat after updating the source.

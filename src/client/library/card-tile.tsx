@@ -1,4 +1,6 @@
 import { Layers, Pencil, Type } from "lucide-react";
+import { useState } from "react";
+import { previewUrl } from "../../shared/preview.js";
 import type { Card } from "../../shared/card.js";
 import type { Category } from "../../shared/category.js";
 import type { Messages } from "../messages.js";
@@ -19,6 +21,8 @@ export function CardTile({
   select: () => void;
   edit: () => void;
 }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const id = card.previewId;
   const count = card.parts.filter((part) => part.kind === "tag").length;
   const summary =
     count === 0
@@ -42,9 +46,19 @@ export function CardTile({
           }
         }}
       >
-        <span className="tile-icon">
-          {count ? <Layers size={18} /> : <Type size={18} />}
-        </span>
+        {id && id !== failed ? (
+          <img
+            className="tile-image"
+            loading="lazy"
+            alt=""
+            src={previewUrl(id, true)}
+            onError={() => setFailed(id)}
+          />
+        ) : (
+          <span className="tile-icon">
+            {count ? <Layers size={18} /> : <Type size={18} />}
+          </span>
+        )}
         <span className="tile-name" title={card.title}>
           {card.title}
         </span>

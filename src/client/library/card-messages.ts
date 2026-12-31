@@ -1,4 +1,13 @@
 export const cardMessages = {
+  cardPreview: "Card preview",
+  choosePreview: "Add preview",
+  replacePreview: "Replace image",
+  removePreview: "Remove preview",
+  readingPreview: "Reading image…",
+  previewHelp:
+    "Drop or paste a PNG, JPEG or WebP image up to 16 MiB and 32 MP.",
+  invalidPreview:
+    "Cannot use this image. Check its format and size or try another file.",
   cardTitle: "Title",
   cardDescription: "Description",
   cardNotes: "Private notes",

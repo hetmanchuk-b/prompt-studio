@@ -1,7 +1,17 @@
 import type { FastifyInstance } from "fastify";
 import type { CardPatch, NewCard } from "../shared/card.js";
 import { CardError, type cardStore } from "./cards.js";
+import { encodedLimit, preparePreview } from "./previews.js";
 
+const cardLimit = 1024 * 1024;
+const bodyLimit = encodedLimit + cardLimit;
+
+async function prepareCard<T extends CardPatch>(input: T) {
+  const { preview, ...fields } = input;
+  if (Buffer.byteLength(JSON.stringify(fields)) > cardLimit)
+    throw new CardError(413, "Card content is too large.");
+  return { ...fields, preview: await preparePreview(preview) };
+}
 const string = { type: "string" };
 const nullableString = { type: "string", nullable: true };
 const weight = { type: "number", nullable: true };
@@ -11,6 +21,7 @@ const body = {
   minProperties: 1,
   properties: {
     title: string,
+    preview: { ...nullableString, maxLength: encodedLimit },
     description: nullableString,
     notes: nullableString,
     defaultWeight: weight,
@@ -69,18 +80,36 @@ export function cardRoutes(
         .send({ message: "Invalid card request." });
     return reply.code(500).send({ message: "Card storage is unavailable." });
   });
+  for (const thumbnail of [false, true]) {
+    server.get<{ Params: { id: string } }>(
+      "/api/previews/:id" + (thumbnail ? "/thumbnail" : ""),
+      (request, reply) => {
+        const image = store.preview(request.params.id, thumbnail);
+        if (!image) throw new CardError(404, "Preview not found.");
+        return reply
+          .header("Cache-Control", "no-store")
+          .header("X-Content-Type-Options", "nosniff")
+          .type(thumbnail ? "image/webp" : "image/png")
+          .send(image);
+      },
+    );
+  }
   server.get(path, () => store.list());
   server.get<{ Params: { id: string } }>(path + "/:id", (request) =>
     store.get(request.params.id),
   );
   server.post<{ Body: NewCard }>(
     path,
-    { schema: { body: { ...body, required: ["title", "parts"] } } },
-    (request, reply) => reply.code(201).send(store.create(request.body)),
+    { bodyLimit, schema: { body: { ...body, required: ["title", "parts"] } } },
+    async (request, reply) => {
+      const result = store.create(await prepareCard(request.body));
+      return reply.code(201).send(result);
+    },
   );
   server.patch<{ Params: { id: string }; Body: CardPatch }>(
     path + "/:id",
-    { schema: { body } },
-    (request) => store.update(request.params.id, request.body),
+    { bodyLimit, schema: { body } },
+    async (request) =>
+      store.update(request.params.id, await prepareCard(request.body)),
   );
 }

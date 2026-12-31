@@ -30,7 +30,7 @@ export function createServer(env: ProfileEnvironment, port?: number) {
       reply.header("Cache-Control", "no-store");
       reply.header(
         "Content-Security-Policy",
-        "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+        "default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
       );
     });
     server.get<{ Params: { challenge: string } }>(

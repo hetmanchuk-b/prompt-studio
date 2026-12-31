@@ -3,10 +3,11 @@ import { randomUUID } from "node:crypto";
 import { toUSVString } from "node:util";
 import { effectiveWeight } from "../domain/weights.js";
 import type { Card, CardPatch, NewCard, PartInput } from "../shared/card.js";
+import type { Preview } from "./previews.js";
 
 export class CardError extends Error {
   constructor(
-    readonly statusCode: 400 | 404,
+    readonly statusCode: 400 | 404 | 413,
     message: string,
   ) {
     super(message);
@@ -23,6 +24,9 @@ function checkWeight(weight: number | null) {
     throw new CardError(400, "Invalid weight.");
 }
 
+type Prepared<T> = Omit<T, "preview"> & {
+  preview?: Preview | null | undefined;
+};
 type Header = Omit<Card, "parts" | "categoryIds" | "categoryPositions">;
 type PartRow =
   | { literal: string; tagId: null }
@@ -31,7 +35,9 @@ type PartRow =
 export function cardStore(db: Database.Database) {
   const header = db.prepare<[string], Header>(`
     SELECT id,title,description,notes,default_weight AS defaultWeight,
-      created_at AS createdAt,updated_at AS updatedAt FROM cards WHERE id = ?`);
+      created_at AS createdAt,updated_at AS updatedAt,
+      (SELECT id FROM card_previews WHERE card_id = cards.id) AS previewId
+    FROM cards WHERE id = ?`);
   const parts = db.prepare<[string], PartRow>(`
     SELECT p.literal,p.tag_id AS tagId,t.name,p.weight
     FROM card_parts p LEFT JOIN tags t ON p.tag_id = t.id
@@ -141,41 +147,64 @@ export function cardStore(db: Database.Database) {
     ON CONFLICT(id) DO UPDATE SET title=excluded.title, description=excluded.description,
       notes=excluded.notes, default_weight=excluded.default_weight, updated_at=excluded.updated_at`);
 
-  const write = db.transaction((id: string | null, patch: CardPatch) => {
-    checkText(id);
-    const current = id === null ? undefined : header.get(id);
-    if (id !== null && !current) throw new CardError(404, "Card not found.");
-    const now = new Date().toISOString();
-    const { parts, categoryIds, ...fields } = patch;
-    const row: Header = {
-      title: "",
-      description: null,
-      notes: null,
-      defaultWeight: null,
-      ...current,
-      ...fields,
-      id: id ?? randomUUID(),
-      createdAt: current?.createdAt ?? now,
-      updatedAt: now,
-    };
-    row.title = row.title.trim();
-    if (!row.title) throw new CardError(400, "Enter a card title.");
-    checkText(row.title);
-    checkText(row.description);
-    checkText(row.notes);
-    checkWeight(row.defaultWeight);
-    save.run(row);
-    if (parts) replaceParts(row.id, parts);
-    if (categoryIds) setCategories(row.id, categoryIds);
-    return read(row.id);
-  });
+  const full = db
+    .prepare<[string], Buffer>("SELECT image FROM card_previews WHERE id = ?")
+    .pluck();
+  const thumb = db
+    .prepare<[string], Buffer>(
+      "SELECT thumbnail FROM card_previews WHERE id = ?",
+    )
+    .pluck();
+  const removePreview = db.prepare(
+    "DELETE FROM card_previews WHERE card_id = ?",
+  );
+  const savePreview = db.prepare(`
+    INSERT INTO card_previews (id,card_id,image,thumbnail) VALUES (?,?,?,?)
+    ON CONFLICT(card_id) DO UPDATE SET id=excluded.id,image=excluded.image,thumbnail=excluded.thumbnail`);
+  const write = db.transaction(
+    (id: string | null, patch: Prepared<CardPatch>) => {
+      checkText(id);
+      const current = id === null ? undefined : header.get(id);
+      if (id !== null && !current) throw new CardError(404, "Card not found.");
+      const now = new Date().toISOString();
+      const { parts, categoryIds, preview, ...fields } = patch;
+      const row: Header = {
+        previewId: null,
+        title: "",
+        description: null,
+        notes: null,
+        defaultWeight: null,
+        ...current,
+        ...fields,
+        id: id ?? randomUUID(),
+        createdAt: current?.createdAt ?? now,
+        updatedAt: now,
+      };
+      row.title = row.title.trim();
+      if (!row.title) throw new CardError(400, "Enter a card title.");
+      checkText(row.title);
+      checkText(row.description);
+      checkText(row.notes);
+      checkWeight(row.defaultWeight);
+      save.run(row);
+      if (preview === null) removePreview.run(row.id);
+      else if (preview)
+        savePreview.run(randomUUID(), row.id, preview.image, preview.thumbnail);
+      if (parts) replaceParts(row.id, parts);
+      if (categoryIds) setCategories(row.id, categoryIds);
+      return read(row.id);
+    },
+  );
   const ids = db
     .prepare<[], string>("SELECT id FROM cards ORDER BY created_at,id")
     .pluck();
   return {
     get: db.transaction(read).deferred,
     list: db.transaction(() => ids.all().map(read)).deferred,
-    create: (input: NewCard) => write.immediate(null, input),
-    update: (id: string, patch: CardPatch) => write.immediate(id, patch),
+    preview: (id: string, thumbnail: boolean) =>
+      (thumbnail ? thumb : full).get(id),
+    create: (input: Prepared<NewCard>) => write.immediate(null, input),
+    update: (id: string, patch: Prepared<CardPatch>) =>
+      write.immediate(id, patch),
   };
 }

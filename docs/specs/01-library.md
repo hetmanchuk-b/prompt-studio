@@ -1,6 +1,6 @@
 # Stage 1 · Library
 
-Design approved. Increments 1.1–1.3 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
+Design approved. Increments 1.1–1.4 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
 
 Build a personal library that starts empty. A single card model supports one tag, arbitrary text or a full preset combining dozens of tags with free text. The owner can organize, find, preview, edit and recover cards offline.
 
@@ -35,6 +35,8 @@ Show All Cards and Uncategorized alongside the collapsible tree. Open a modal to
 - S1-5: Create and edit categories and cards in the two-pane UI. Cancel an edit without changes. Switch Grid/List and toggle descendant inclusion. A card in two visible categories appears once in combined results. Editing it from either location updates both.
 
 ### 1.4 · Previews · LIB-2
+
+Stage changes in the card editor until Save. Cancel discards them. Use the [preview contract](01-cards.md#preview-and-transfer) for validation and display in Grid and List.
 
 - S1-6: Exercise file selection, drop and paste with synthetic images. Remove the source and reopen the preview. Verify metadata removal and thumbnail generation. A failed replacement preserves the previous image. Remove the preview and verify the fallback.
 

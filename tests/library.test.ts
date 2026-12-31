@@ -38,6 +38,7 @@ test("S1-5: category views follow membership order without repeating descendants
     categoryPositions: Record<string, number>,
   ): Card => ({
     id,
+    previewId: null,
     categoryPositions,
     categoryIds: Object.keys(categoryPositions),
     title: id,

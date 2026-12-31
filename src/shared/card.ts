@@ -19,6 +19,7 @@ export type PartInput =
     } & ({ tagId: string; name?: string } | { name: string; tagId?: string }));
 
 export interface Card {
+  previewId: string | null;
   id: string;
   title: string;
   description: string | null;
@@ -32,6 +33,7 @@ export interface Card {
 }
 
 export interface NewCard {
+  preview?: string | null;
   title: string;
   parts: PartInput[];
   description?: string | null;
