@@ -1,6 +1,6 @@
 # Stage 1 · Library
 
-Design approved. Increments 1.1 and 1.2 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
+Design approved. Increments 1.1–1.3 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
 
 Build a personal library that starts empty. A single card model supports one tag, arbitrary text or a full preset combining dozens of tags with free text. The owner can organize, find, preview, edit and recover cards offline.
 
@@ -29,6 +29,8 @@ Use the [card API](01-cards.md#local-api) for persistence and weights. The edito
 - S1-4: Share a tag across two cards. Change one occurrence's weight, then change and reset the card default. Verify inheritance, explicit overrides and the untouched second card.
 
 ### 1.3 · Library interface · LIB-1, LIB-2
+
+Show All Cards and Uncategorized alongside the collapsible tree. Open a modal to create or edit a category or card. Start a new card in the active category and allow changes to its primary and additional memberships. Use the existing API and English catalog. Preserve the draft after a failed save. Keep view and expansion state in memory. Defer search and multi-selection to 1.5 and 1.6 respectively.
 
 - S1-5: Create and edit categories and cards in the two-pane UI. Cancel an edit without changes. Switch Grid/List and toggle descendant inclusion. A card in two visible categories appears once in combined results. Editing it from either location updates both.
 

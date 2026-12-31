@@ -7,13 +7,14 @@ import {
 import { english, type Messages } from "../src/client/messages.js";
 
 const substituted: Messages = {
+  ...english,
   appName: "Demo name",
   themeGroup: "Demo theme group",
   themeDark: "Demo dark",
   themeLight: "Demo light",
   themeSystem: "Demo system",
   workspace: "Demo workspace",
-  workspaceEmpty: "Demo empty state",
+  libraryLoading: "Demo library loading",
   themeLoading: "Demo loading",
   themeSaving: "Demo saving",
   themeLoadError: "Demo load error",
@@ -41,12 +42,12 @@ test("shell renders English copy and accessible labels locally", () => {
   expect(markup).toContain('aria-label="Light"');
   expect(markup).toContain('aria-label="System"');
   expect(markup).toContain('aria-label="Workspace"');
-  expect(markup).toContain("Your workspace is empty");
+  expect(markup).toContain(english.libraryLoading);
 });
 
 test("shell uses the supplied message catalog for copy, statuses and accessible labels", () => {
   const markup = render(substituted, "ready");
-  for (const key of ["appName", "workspaceEmpty"] as const) {
+  for (const key of ["appName", "libraryLoading"] as const) {
     expect(markup).toContain(`>${substituted[key]}<`);
     expect(markup).not.toContain(english[key]);
   }

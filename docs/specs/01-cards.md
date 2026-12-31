@@ -19,7 +19,7 @@ Optional card fields include description, private notes, aliases, favorite statu
 - Require a trimmed `title` and ordered `parts`. Allow nullable `description`, `notes` and `defaultWeight`. Generate `id`, `createdAt` and `updatedAt`.
 - A text part has `kind: "text"` and verbatim `text`. A tag part has `kind: "tag"` and either a `tagId` or a `name`. Reuse an exact, case-sensitive name after trimming. If both are supplied they must agree. Reject malformed Unicode and NUL characters.
 - Return the tag ID, name, nullable `weight` and computed `effectiveWeight`. Only finite numbers are valid weights. Use null to reset a default or override.
-- Optional `categoryIds` lists distinct memberships, primary first. An empty array means Uncategorized. Preserve the order of existing cards in each category and append new memberships.
+- Optional `categoryIds` lists distinct memberships, primary first. An empty array means Uncategorized. Preserve the order of existing cards in each category and append new memberships. Responses include a read-only `categoryPositions` map keyed by category ID for ordering the library view.
 
 ## Weights
 

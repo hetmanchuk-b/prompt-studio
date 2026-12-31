@@ -1,4 +1,5 @@
 @import "tailwindcss" source("./");
+@import "./library/library.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -28,9 +29,9 @@
   --primary-foreground: #fff;
   --ring: #6c78a1;
   --destructive: #ad1b36;
-  --workspace-grid: #a9b0c426;
-  --workspace-halo: #fff9;
-  --mark-shadow: #23294512;
+  --accent: #6951cb;
+  --paper-top: #fff;
+  --paper-bottom: #e7e3fa;
 }
 
 :root.dark {
@@ -45,9 +46,9 @@
   --primary-foreground: #292d3a;
   --ring: #9aa8d5;
   --destructive: #f9a1af;
-  --workspace-grid: #a1a9c20b;
-  --workspace-halo: #30344435;
-  --mark-shadow: #0004;
+  --accent: #b39aff;
+  --paper-top: #41395e;
+  --paper-bottom: #252237;
 }
 
 @layer base {
@@ -56,36 +57,4 @@
     color: var(--foreground);
     font-family: var(--font-sans);
   }
-}
-
-.workspace {
-  position: relative;
-  isolation: isolate;
-  background: radial-gradient(
-    ellipse at center,
-    var(--workspace-halo),
-    transparent 66%
-  );
-}
-
-.workspace::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--workspace-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--workspace-grid) 1px, transparent 1px);
-  background-position: center;
-  background-size: 32px 32px;
-  mask-image: radial-gradient(ellipse at center, black, transparent 80%);
-  content: "";
-  pointer-events: none;
-}
-
-.workspace-mark {
-  background: var(--card);
-  box-shadow:
-    0 8px 36px var(--mark-shadow),
-    0 0 0 9px var(--background),
-    0 0 0 10px var(--border);
 }

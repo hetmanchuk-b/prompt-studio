@@ -1,6 +1,12 @@
 # Prompt Studio
 
-A local Windows workspace for building ComfyUI prompts by hand. Stage 0 provides an empty workspace and saves your Dark, Light or System theme. Prompt editing is planned.
+A local Windows workspace for building ComfyUI prompts by hand. Organize reusable tags and text presets in a private library. Workflow editing and copying assembled prompts are planned.
+
+## Manage the library
+
+Choose **New category** to create a top-level category or a child of the current category. Use the pencil beside the category heading to rename it or change its parent. **Include subcategories** shows combined results without duplicates.
+
+Choose **New card** to combine tags and literal text. Use **Add text** on a fresh card for a text-only preset. Set a default weight, override individual tags or reset them to inherit. Choose the primary category and any additional categories, then save. Edit a card with its pencil button, a double-click or F2. Grid and List display the same saved cards.
 
 ## Run on Windows
 

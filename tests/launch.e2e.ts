@@ -16,10 +16,11 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium, type Browser } from "@playwright/test";
+import { checkLibrary } from "./library.e2e.ts";
 
 const root = process.cwd();
-const categoryName = "Synthetic launch category";
-const literal = "Synthetic card fixture,\n  [preserve this]";
+const categoryName = "Lighting";
+const literal = "Soft amber backlight, warm highlights, ";
 const children = new Set<ChildProcessWithoutNullStreams>();
 
 function snapshot(base = root) {
@@ -123,7 +124,7 @@ function launch(directory: string, port: number, profile: string) {
     assert(!output.includes(profile), "Launcher disclosed a profile path");
     assert(!output.includes(categoryName), "Launcher disclosed a category");
     assert(
-      !output.includes("Synthetic card fixture"),
+      !output.includes("Soft amber backlight"),
       "Launcher disclosed prompt content",
     );
     assert.doesNotMatch(output, /"theme"|\b(light|dark|system)\b/i);
@@ -210,7 +211,7 @@ async function main() {
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        title: "Synthetic preset",
+        title: "Golden hour",
         categoryIds: [category.id],
         parts: [
           { kind: "text", text: literal },
@@ -350,6 +351,8 @@ async function main() {
     await page.waitForFunction(() =>
       document.documentElement.classList.contains("dark"),
     );
+    await checkLibrary(page, screenshot);
+    await screenshot("library");
     assert.deepEqual(
       externalRequests,
       [],
@@ -407,4 +410,4 @@ async function main() {
 }
 
 await main();
-process.stdout.write("S0-5/6/7/9 launch checks passed\n");
+process.stdout.write("S0-5/6/7/9 launch and S1-5 library checks passed\n");

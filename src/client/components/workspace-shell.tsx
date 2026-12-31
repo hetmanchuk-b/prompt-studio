@@ -1,3 +1,4 @@
+import { Library } from "../library/library.js";
 import type { Theme } from "../../shared/theme.js";
 import { ThemeControl } from "./theme-control.js";
 import type { Messages } from "../messages.js";
@@ -52,10 +53,10 @@ export function WorkspaceShell({
   const error = status === "loadError" || status === "saveError";
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex h-dvh flex-col">
       <header className="relative z-10 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-5 py-3 sm:px-7">
         <div className="flex items-center gap-2.5 text-foreground">
-          <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground">
+          <span className="grid size-9 place-items-center rounded-lg brand-mark">
             <BrandMark size={23} />
           </span>
           <h1 className="text-base font-semibold tracking-tight">
@@ -92,22 +93,7 @@ export function WorkspaceShell({
           )}
         </div>
       )}
-      <main
-        className="workspace flex flex-1 items-center justify-center px-6 py-20"
-        aria-label={messages.workspace}
-      >
-        <div className="relative flex flex-col items-center gap-5 text-muted-foreground">
-          <div
-            className="workspace-mark grid size-24 place-items-center rounded-[28px] border border-border text-foreground"
-            aria-hidden="true"
-          >
-            <BrandMark size={46} />
-          </div>
-          <p className="text-sm font-medium tracking-tight">
-            {messages.workspaceEmpty}
-          </p>
-        </div>
-      </main>
+      <Library messages={messages} />
     </div>
   );
 }

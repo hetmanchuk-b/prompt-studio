@@ -23,7 +23,7 @@ function checkWeight(weight: number | null) {
     throw new CardError(400, "Invalid weight.");
 }
 
-type Header = Omit<Card, "parts" | "categoryIds">;
+type Header = Omit<Card, "parts" | "categoryIds" | "categoryPositions">;
 type PartRow =
   | { literal: string; tagId: null }
   | { literal: null; tagId: string; name: string; weight: number | null };
@@ -36,19 +36,21 @@ export function cardStore(db: Database.Database) {
     SELECT p.literal,p.tag_id AS tagId,t.name,p.weight
     FROM card_parts p LEFT JOIN tags t ON p.tag_id = t.id
     WHERE p.card_id = ? ORDER BY p.position`);
-  const memberships = db
-    .prepare<[string], string>(
-      "SELECT category_id FROM card_categories WHERE card_id = ? ORDER BY membership_order",
-    )
-    .pluck();
+  const memberships = db.prepare<[string], { id: string; position: number }>(
+    "SELECT category_id AS id, position FROM card_categories WHERE card_id = ? ORDER BY membership_order",
+  );
 
   function read(id: string): Card {
     checkText(id);
     const row = header.get(id);
     if (!row) throw new CardError(404, "Card not found.");
+    const links = memberships.all(id);
     return {
       ...row,
-      categoryIds: memberships.all(id),
+      categoryIds: links.map((link) => link.id),
+      categoryPositions: Object.fromEntries(
+        links.map((link) => [link.id, link.position]),
+      ),
       parts: parts.all(id).map((part) =>
         part.tagId === null
           ? { kind: "text", text: part.literal }
@@ -123,7 +125,7 @@ export function cardStore(db: Database.Database) {
   function setCategories(id: string, ids: string[]) {
     ids.forEach(checkText);
     const keep = new Set(ids);
-    for (const previous of memberships.all(id)) {
+    for (const { id: previous } of memberships.all(id)) {
       if (!keep.has(previous)) detach.run(id, previous);
     }
     ids.forEach((categoryId, ordinal) => {

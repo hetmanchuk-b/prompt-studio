@@ -25,6 +25,7 @@ export interface Card {
   notes: string | null;
   defaultWeight: number | null;
   categoryIds: string[];
+  categoryPositions: Record<string, number>;
   parts: (TextPart | TagPart)[];
   createdAt: string;
   updatedAt: string;

@@ -1,0 +1,81 @@
+import { Layers, Pencil, Type } from "lucide-react";
+import type { Card } from "../../shared/card.js";
+import type { Category } from "../../shared/category.js";
+import type { Messages } from "../messages.js";
+import { CategoryIcon } from "./category-form.js";
+
+export function CardTile({
+  card,
+  category,
+  m,
+  selected,
+  select,
+  edit,
+}: {
+  card: Card;
+  category?: Category;
+  m: Messages;
+  selected: boolean;
+  select: () => void;
+  edit: () => void;
+}) {
+  const count = card.parts.filter((part) => part.kind === "tag").length;
+  const summary =
+    count === 0
+      ? m.plainText
+      : count === 1
+        ? m.oneTag
+        : m.tagCount.replace("{count}", String(count));
+  const editLabel = m.editItem.replace("{title}", () => card.title);
+  return (
+    <article className="tile" data-selected={selected}>
+      <button
+        className="tile-select"
+        aria-label={card.title}
+        aria-pressed={selected}
+        onClick={select}
+        onDoubleClick={edit}
+        onKeyDown={(event) => {
+          if (event.key === "F2" || event.key === "Enter") {
+            event.preventDefault();
+            edit();
+          }
+        }}
+      >
+        <span className="tile-icon">
+          {count ? <Layers size={18} /> : <Type size={18} />}
+        </span>
+        <span className="tile-name" title={card.title}>
+          {card.title}
+        </span>
+        <span className="tile-content">
+          {card.description ||
+            card.parts
+              .slice(0, 10)
+              .map((part, i) =>
+                part.kind === "text"
+                  ? part.text
+                  : (card.parts[i - 1]?.kind === "tag" ? ", " : "") + part.name,
+              )
+              .join("")}
+        </span>
+        <span className="tile-category">
+          <CategoryIcon category={category} />
+          <span className="truncate">{category?.name ?? m.uncategorized}</span>
+          {card.categoryIds.length > 1 && (
+            <span>+{card.categoryIds.length - 1}</span>
+          )}
+        </span>
+        <span className="tile-summary">{summary}</span>
+      </button>
+      <button
+        className="icon-btn tile-edit"
+        aria-label={editLabel}
+        title={editLabel}
+        onClick={edit}
+      >
+        <Pencil size={15} />
+      </button>
+    </article>
+  );
+}

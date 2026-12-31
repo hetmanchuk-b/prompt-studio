@@ -1,13 +1,16 @@
 import { appName } from "../shared/app.js";
+import { cardMessages } from "./library/card-messages.js";
+import { libraryMessages } from "./library/library-messages.js";
 
 export const english = {
+  ...libraryMessages,
+  ...cardMessages,
   appName,
   themeGroup: "Color theme",
   themeDark: "Dark",
   themeLight: "Light",
   themeSystem: "System",
   workspace: "Workspace",
-  workspaceEmpty: "Your workspace is empty",
   themeLoading: "Loading your theme preference…",
   themeSaving: "Saving your theme preference…",
   themeLoadError: "Could not load your theme preference.",
