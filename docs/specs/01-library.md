@@ -1,6 +1,6 @@
 # Stage 1 · Library
 
-Design approved. Implementation is on hold. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
+Design approved. Increment 1.1 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
 
 Build a personal library that starts empty. A single card model supports one tag, arbitrary text or a full preset combining dozens of tags with free text. The owner can organize, find, preview, edit and recover cards offline.
 
@@ -14,8 +14,12 @@ Implement one approved increment at a time. Verify each separately and keep its 
 
 ### 1.1 · Categories and migrations · LIB-1
 
+Use the local API until the library UI arrives in 1.3. `GET /api/categories` returns a flat array in depth-first preorder. `POST /api/categories` creates a category (201). `PATCH /api/categories/:id` edits or moves it (200). Both writes return the saved category.
+
+Generate a stable ID. Trim the required name. Allow nullable description, local icon key and six-digit hex color. A null parentId means root. Position is the zero-based final index among siblings. Omit it to append on creation or parent change, or keep the current position otherwise. Apply metadata and order changes atomically. Return 400 for invalid input, 404 for missing categories or parents and 409 for cycles.
+
 - S1-1: Upgrade a Stage 0 profile twice. Its theme survives, migrations run once and the library starts empty. A second profile sees none of the first profile's changes.
-- S1-2: Create a nested tree, rename, reorder and reparent a branch. Restart and verify IDs, metadata and order. Reject blank names, missing parents and moves into self or descendants without changing the tree.
+- S1-2: Create a nested tree, rename, reorder and reparent a branch. Restart and verify IDs, metadata and order. Reject blank names, NUL or malformed Unicode in names or descriptions, missing parents and moves into self or descendants without changing the tree.
 
 ### 1.2 · Cards and weights · LIB-2
 

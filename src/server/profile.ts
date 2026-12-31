@@ -5,6 +5,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { fileURLToPath } from "node:url";
 import type { Theme } from "../shared/theme.js";
 import { databasePath, type ProfileEnvironment } from "./profile-path.js";
+import { categoryStore } from "./categories.js";
 
 const migrationsFolder = fileURLToPath(
   new URL("../../migrations/", import.meta.url),
@@ -35,6 +36,7 @@ export function openProfile(env: ProfileEnvironment) {
     if (!identity || identity.secret.length !== 32)
       throw new Error("Missing local key.");
     return {
+      categories: categoryStore(db),
       // Bind the proof to the directory as well, so a copied profile is distinct.
       proveInstance: (challenge: string) =>
         createHmac("sha256", identity.secret)

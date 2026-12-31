@@ -1,6 +1,10 @@
 # Handoff
 
-[Stage 1 · Library](docs/specs/01-library.md) design approved. Implementation is on hold at the owner's request. No Stage 1 increments have started.
+[Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Increment 1.1 is local. Category management is available through the API. The library UI belongs to 1.3.
+
+- S1-1 passed. A disposable Stage 0 profile retained its theme and original migration history across two upgrades. A second profile stayed empty.
+- S1-2 passed. Nested ordering, moves, metadata and IDs survived restart. Invalid moves and a simulated write failure left both sibling groups intact. An iterative traversal handled 15,000 levels.
+- Windows launcher checks passed with the compiled category API. A foreign origin could not create a category. A local category survived restart without appearing in launcher output or the checkout.
 
 [Stage 0](docs/specs/00-foundation.md) · Windows x64. Published 0.1 (`0ce82b8`), 0.2 (`2c0e948`) and 0.3 (`a7c24c0`) on main.
 
@@ -16,4 +20,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: wait for the owner to authorize implementation, then start 1.1 only (category hierarchy, migrations and isolation checks).
+Next action: review 1.1 before publication and confirm 1.2 (cards and weights) before implementation.

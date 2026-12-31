@@ -18,6 +18,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium, type Browser } from "@playwright/test";
 
 const root = process.cwd();
+const categoryName = "Synthetic launch category";
 const children = new Set<ChildProcessWithoutNullStreams>();
 
 function snapshot(base = root) {
@@ -119,6 +120,7 @@ function launch(directory: string, port: number, profile: string) {
       await delay(50);
     }
     assert(!output.includes(profile), "Launcher disclosed a profile path");
+    assert(!output.includes(categoryName), "Launcher disclosed a category");
     assert.doesNotMatch(output, /"theme"|\b(light|dark|system)\b/i);
     return { code, output };
   }
@@ -181,6 +183,20 @@ async function main() {
       "The listener must bind only to 127.0.0.1",
     );
     assert.equal(await status(port, { host: `127.0.0.1:${port}` }), 200);
+    const categories = `http://127.0.0.1:${port}/api/categories`;
+    const createCategory = (origin: string) =>
+      fetch(categories, {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({ name: categoryName }),
+      });
+    assert.equal(
+      (await createCategory("https://unexpected.example")).status,
+      403,
+    );
+    const created = await createCategory(new URL(categories).origin);
+    assert.equal(created.status, 201);
+    const category = await created.json();
     assert((await status(port, { host: "unexpected.example" })) >= 400);
     assert(
       (await status(port, { origin: "https://unexpected.example" })) >= 400,
@@ -299,6 +315,7 @@ async function main() {
     assert.match(stopped.output, /Prompt Studio stopped/);
     const second = launch(directory, port, profile);
     await second.until((out) => out.includes("Prompt Studio ready"));
+    assert.deepEqual(await (await fetch(categories)).json(), [category]);
     const saved = await fetch(`http://127.0.0.1:${port}/api/preferences/theme`);
     assert.deepEqual(await saved.json(), { theme: "system" });
     await page.reload();
