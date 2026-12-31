@@ -10,6 +10,7 @@ import {
   type ImportStatus,
 } from "../../shared/catalog-import.js";
 import type { Messages } from "../messages.js";
+import { issueReason, PreviewPanel } from "./import-preview.js";
 
 const importsPath = "/api/catalog/imports";
 
@@ -22,7 +23,8 @@ function byteCount(bytes: number) {
   return bytes.toLocaleString("en-US");
 }
 
-type Operation = "idle" | "starting" | "uploading" | "canceling";
+type Operation =
+  "idle" | "starting" | "uploading" | "canceling" | "preview" | "apply";
 
 export function Catalog({
   messages: m,
@@ -38,6 +40,8 @@ export function Catalog({
   const [error, setError] = useState<keyof Messages>();
   const [tags, setTags] = useState<File>();
   const [pairs, setPairs] = useState<File>();
+  const [source, setSource] = useState("default");
+  const [replace, setReplace] = useState(false);
   const pairsInput = useRef<HTMLInputElement>(null);
   const upload = useRef<AbortController>(null);
 
@@ -59,7 +63,11 @@ export function Catalog({
         }
         setChecked(true);
         setError((old) => (old === "catalogCheckFailed" ? undefined : old));
-        if (next?.kind === "download" && next.state === "transferring")
+        if (
+          (next?.kind === "download" && next.state === "transferring") ||
+          next?.state === "validating" ||
+          next?.state === "applying"
+        )
           timer = setTimeout(() => void check(), 500);
       } catch {
         if (!controller.signal.aborted) {
@@ -143,8 +151,40 @@ export function Catalog({
       setStatus(null);
       setTags(undefined);
       setPairs(undefined);
+      setSource("default");
+      setReplace(false);
     } catch {
       setError("catalogCancelFailed");
+    } finally {
+      setOperation("idle");
+    }
+  }
+
+  async function advance(action: "preview" | "apply") {
+    if (!status) return;
+    setError(undefined);
+    setOperation(action);
+    try {
+      const response = await fetch(`${importsPath}/${status.id}/${action}`, {
+        method: "POST",
+        ...(action === "preview"
+          ? {
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(
+                status.kind === "local"
+                  ? { source: source.trim(), replace }
+                  : {},
+              ),
+            }
+          : {}),
+      });
+      const next = await readStatus(response);
+      if (!next) throw new Error();
+      setStatus(next);
+    } catch {
+      setError(
+        action === "preview" ? "catalogPreviewFailed" : "catalogApplyFailed",
+      );
     } finally {
       setOperation("idle");
     }
@@ -157,12 +197,29 @@ export function Catalog({
   const transferring = status?.state === "transferring";
   const interrupted =
     transferring && status.kind === "local" && operation === "idle";
+  const processing =
+    status?.state === "validating" || status?.state === "applying";
+  const review = status?.state === "preview" ? status.preview : undefined;
+  const validTags = review
+    ? review.tags.new + review.tags.updated + review.tags.unchanged
+    : 0;
   const transferError = {
     transfer: m.catalogTransferError,
     integrity: m.catalogIntegrityError,
     header: m.catalogHeaderError,
     storage: m.catalogStorageError,
+    validation: m.catalogValidationError,
+    activation: m.catalogActivationError,
   }[status?.error ?? "transfer"];
+  const statusTitle = {
+    staged: m.catalogStaged,
+    failed: m.catalogFailed,
+    transferring: interrupted ? m.catalogInterrupted : m.catalogTransferring,
+    validating: m.catalogValidating,
+    preview: m.catalogPreview,
+    applying: m.catalogApplying,
+    applied: m.catalogApplied,
+  };
 
   return (
     <main
@@ -177,13 +234,7 @@ export function Catalog({
         {status && (
           <section className="catalog-panel" aria-labelledby="import-status">
             <h3 id="import-status" className="font-semibold" role="status">
-              {status.state === "staged"
-                ? m.catalogStaged
-                : status.state === "failed"
-                  ? m.catalogFailed
-                  : interrupted
-                    ? m.catalogInterrupted
-                    : m.catalogTransferring}
+              {statusTitle[status.state]}
             </h3>
             {transferring && (
               <>
@@ -211,22 +262,122 @@ export function Catalog({
               <p className="catalog-help">{m.catalogInterruptedHelp}</p>
             )}
             {status.state === "staged" && (
-              <p className="catalog-help">{m.catalogStagedHelp}</p>
+              <>
+                <p className="catalog-help">{m.catalogStagedHelp}</p>
+                {status.kind === "local" && (
+                  <fieldset
+                    className="grid gap-2"
+                    disabled={!checked || operation !== "idle"}
+                  >
+                    <label className="label">
+                      {m.catalogSourceLabel}
+                      <input
+                        className="field"
+                        value={source}
+                        maxLength={80}
+                        required
+                        onChange={(e) => setSource(e.currentTarget.value)}
+                      />
+                    </label>
+                    <p className="catalog-help">{m.catalogSourceHelp}</p>
+                    <label className="flex gap-2 items-center text-sm">
+                      <input
+                        type="checkbox"
+                        checked={replace}
+                        onChange={(e) => setReplace(e.currentTarget.checked)}
+                      />
+                      {m.catalogReplace}
+                    </label>
+                    <p className="catalog-help">{m.catalogReplaceHelp}</p>
+                  </fieldset>
+                )}
+              </>
+            )}
+            {processing && (
+              <>
+                <progress
+                  className="catalog-progress"
+                  aria-label={statusTitle[status.state]}
+                />
+                {status.processed !== undefined && (
+                  <p className="catalog-help">
+                    {m.catalogRowsProcessed.replace(
+                      "{count}",
+                      byteCount(status.processed),
+                    )}
+                  </p>
+                )}
+              </>
+            )}
+            {review && (
+              <>
+                <PreviewPanel
+                  key={status.id}
+                  preview={review}
+                  messages={m}
+                  issuesPath={`${importsPath}/${status.id}/issues`}
+                />
+                {!validTags && (
+                  <p className="catalog-help">{m.catalogEmptyPreview}</p>
+                )}
+              </>
+            )}
+            {status.state === "applied" && (
+              <p className="catalog-help">{m.catalogAppliedHelp}</p>
             )}
             {status.state === "failed" && (
               <p className="text-sm text-destructive" role="alert">
                 {transferError}
+                {status.csvError && (
+                  <span className="block mt-1">
+                    {status.csvError.file === "tags"
+                      ? m.catalogStageTags
+                      : m.catalogStagePairs}{" "}
+                    · {m.catalogRow} {status.csvError.row} ·{" "}
+                    {issueReason(status.csvError.reason, m)}
+                  </span>
+                )}
               </p>
             )}
-            <button
-              className="btn justify-self-start"
-              disabled={operation === "canceling" || operation === "starting"}
-              onClick={() => void discard()}
-            >
-              {transferring && !interrupted
-                ? m.catalogCancel
-                : m.catalogDiscard}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {status.state === "staged" && (
+                <button
+                  className="btn primary"
+                  disabled={
+                    !checked ||
+                    operation !== "idle" ||
+                    (status.kind === "local" && !source.trim())
+                  }
+                  onClick={() => void advance("preview")}
+                >
+                  {m.catalogReview}
+                </button>
+              )}
+              {review && (
+                <button
+                  className="btn primary"
+                  disabled={!checked || operation !== "idle" || !validTags}
+                  onClick={() => void advance("apply")}
+                >
+                  {m.catalogApply}
+                </button>
+              )}
+              {status.state !== "applying" && (
+                <button
+                  className="btn"
+                  disabled={operation !== "idle" && operation !== "uploading"}
+                  onClick={() => void discard()}
+                >
+                  {status.state === "applied"
+                    ? m.catalogDone
+                    : (transferring && !interrupted) ||
+                        status.state === "validating" ||
+                        status.state === "preview"
+                      ? m.catalogCancel
+                      : m.catalogDiscard}
+                </button>
+              )}
+            </div>
           </section>
         )}
         {!checked && !error && (

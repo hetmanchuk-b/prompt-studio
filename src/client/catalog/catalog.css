@@ -51,6 +51,32 @@
     width: 100%;
     height: 12px;
   }
+  .catalog-counts {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 13px;
+  }
+  .catalog-counts > div {
+    padding-block: 4px;
+  }
+  .catalog-counts dt {
+    color: var(--muted-foreground);
+  }
+  .catalog-issues {
+    width: 100%;
+    font-size: 13px;
+    text-align: left;
+  }
+  .catalog-issues :is(th, td) {
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+    white-space: nowrap;
+  }
+  .catalog-issues th {
+    color: var(--muted-foreground);
+    font-weight: 500;
+  }
   .catalog-panel,
   .catalog-panel .label {
     min-width: 0;

@@ -10,9 +10,59 @@ export type ImportRequest =
 export interface ImportStatus {
   id: string;
   kind: ImportRequest["kind"];
-  state: "transferring" | "staged" | "failed";
+  state:
+    | "transferring"
+    | "staged"
+    | "validating"
+    | "preview"
+    | "applying"
+    | "applied"
+    | "failed";
   file: "tags" | "pairs";
   received: number;
   total: number;
-  error?: "transfer" | "integrity" | "header" | "storage";
+  error?:
+    | "transfer"
+    | "integrity"
+    | "header"
+    | "storage"
+    | "validation"
+    | "activation";
+  preview?: ImportPreview;
+  processed?: number;
+  csvError?: {
+    file: "tags" | "pairs";
+    row: number;
+    reason: "header" | "syntax" | "encoding" | "record-limit";
+  };
+}
+
+export interface ImportIssue {
+  file: "tags" | "pairs";
+  row: number;
+  reason:
+    "columns" | "name" | "category" | "count" | "conflict" | "unknown" | "self";
+}
+export interface ImportPreview {
+  source: string;
+  replace: boolean;
+  retireBlocked: boolean;
+  clearsPairs: boolean;
+  tags: {
+    total: number;
+    new: number;
+    updated: number;
+    unchanged: number;
+    duplicate: number;
+    rejected: number;
+    outdated: number;
+  };
+  pairs: {
+    total: number;
+    accepted: number;
+    duplicate: number;
+    rejected: number;
+    covered: number;
+  };
+  issues: ImportIssue[];
 }

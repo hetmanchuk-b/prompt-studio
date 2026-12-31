@@ -21,7 +21,7 @@ Download both files from the same revision through the local service only on exp
 
 Keep one pending transfer per running service. Stage tags first, then optional statistics. Track combined bytes, enforce file order and check the exact header (UTF-8, optional BOM, LF or CRLF). Local files use bounded chunks up to 1 MiB and a 2 GiB limit per file. Send only contents and byte counts to the local service. The recommended package also requires both pinned sizes and digests.
 
-A staged transfer is pending review. Reloading the page shows its status. Discard interrupted local transfers before selecting files again. Cancellation, failure and service shutdown clear temporary contents. Recover abandoned files from terminated processes without disrupting a second launcher. Row validation, preview and activation begin in 2.3.
+A staged transfer is pending review. Reloading the page shows its status. Discard interrupted local transfers before selecting files again. Cancellation, failure and service shutdown clear temporary contents. Recover abandoned files from terminated processes without disrupting a second launcher. Continue to [validation and activation](02-validation.md) only on request.
 
 ## Identity and ownership
 

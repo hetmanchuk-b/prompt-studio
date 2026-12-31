@@ -1,3 +1,4 @@
+import { startReview } from "./catalog-review.js";
 import { createHash, randomUUID } from "node:crypto";
 import {
   closeSync,
@@ -35,7 +36,7 @@ const recommended = {
 function recover(directory: string) {
   for (const name of readdirSync(directory)) {
     const match =
-      /^catalog-(\d{1,10})-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}-(tags|pairs)\.part$/.exec(
+      /^catalog-(\d{1,10})-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}-(tags|pairs|review)\.part$/.exec(
         name,
       );
     if (!match) continue;
@@ -51,6 +52,8 @@ function recover(directory: string) {
 class Transfer {
   readonly status: ImportStatus;
   readonly controller = new AbortController();
+  review?: ReturnType<typeof startReview>;
+  readonly files: { path: string; hash: string }[] = [];
   private readonly paths = new Set<string>();
   private readonly sizes: { tags: number; pairs?: number };
   private fd?: number;
@@ -123,7 +126,7 @@ class Transfer {
         this.prefix,
         bytes.subarray(0, 64 - this.prefix.length),
       ]);
-    if (this.status.kind === "download") this.hash.update(bytes);
+    this.hash.update(bytes);
     this.offset += bytes.length;
     this.status.received += bytes.length;
   }
@@ -135,10 +138,10 @@ class Transfer {
     } catch {
       return this.fail("storage");
     }
+    const hash = this.hash.digest("hex");
     if (
       this.offset !== this.sizes[file] ||
-      (kind === "download" &&
-        this.hash.digest("hex") !== this.source.hashes[file])
+      (kind === "download" && hash !== this.source.hashes[file])
     )
       return this.fail("integrity");
     const header = this.prefix
@@ -146,6 +149,7 @@ class Transfer {
       .replace(/^\uFEFF/, "")
       .split(/\r?\n/, 1)[0];
     if (header !== headers[file]) return this.fail("header");
+    this.files.push({ path: [...this.paths].at(-1)!, hash });
     if (file === "tags" && this.sizes.pairs) {
       this.offset = 0;
       this.hash = createHash("sha256");
@@ -212,6 +216,41 @@ export function catalogTransfers(directory: string, source = recommended) {
         return null;
       current.upload(bytes);
       return current.status;
+    },
+    preview(id: string, options: { source?: string; replace?: boolean }) {
+      if (
+        !current ||
+        current.status.id !== id ||
+        current.status.state !== "staged"
+      )
+        return null;
+      const download = current.status.kind === "download";
+      if (
+        download
+          ? Object.keys(options).length !== 0
+          : !options.source?.trim() || options.replace === undefined
+      )
+        return null;
+      try {
+        const transfer = current;
+        current.review = startReview(
+          current.status,
+          {
+            directory,
+            files: current.files,
+            source: download ? packageSource : options.source!.trim(),
+            replace: download || options.replace!,
+            revision: download ? packageRevision : undefined,
+          },
+          () => transfer.discard(),
+        );
+      } catch {
+        current.fail("storage");
+      }
+      return current.status;
+    },
+    review(id: string) {
+      return current?.status.id === id ? current.review : undefined;
     },
     discard() {
       current?.discard();

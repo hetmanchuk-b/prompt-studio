@@ -83,5 +83,105 @@ export async function checkCatalog(
   } finally {
     release();
   }
+
+  const review = button("Validate and preview");
+  const apply = button("Apply import");
+  async function preview(
+    tagContents: string,
+    pairContents?: string,
+    replace = false,
+  ) {
+    await tags.setInputFiles(file(tagContents));
+    if (pairContents) await pairs.setInputFiles(file(pairContents));
+    await start.click();
+    await expect(page.getByText("Files staged", { exact: true })).toBeVisible();
+    const source = page.getByLabel("Source label");
+    await source.fill(" ");
+    await expect(review).toBeDisabled();
+    await source.fill(" synthetic ");
+    await page
+      .getByLabel("Complete replacement of this source", { exact: true })
+      .setChecked(replace);
+    await review.click();
+    await expect(
+      page.getByText("Import preview", { exact: true }),
+    ).toBeVisible();
+  }
+  async function count(section: string, label: string, expected: number) {
+    await expect(
+      page
+        .locator(`dl[aria-label="${section}"] div`)
+        .filter({ has: page.getByText(label, { exact: true }) })
+        .locator("dd"),
+    ).toHaveText(String(expected));
+  }
+  async function activate() {
+    await apply.click();
+    await expect(
+      page.getByText("Import applied", { exact: true }),
+    ).toBeVisible();
+    await button("Done").click();
+    await expect(start).toBeDisabled();
+    await expect(button("Download catalog")).toBeEnabled();
+  }
+  const mixedTags = sample + "lake,0,5,\nbad,0,-1,\n";
+  const mixedPairs =
+    "tag_a,tag_b,count\nlake,shore,3.0\nshore,lake,3\nlake,missing,1\n";
+  await preview(mixedTags, mixedPairs);
+  await count("Tags", "Total", 4);
+  await count("Tags", "New", 2);
+  await count("Tags", "Duplicate", 1);
+  await count("Tags", "Rejected", 1);
+  await count("Recommendation statistics", "Accepted", 1);
+  await count("Recommendation statistics", "Duplicate", 1);
+  await count("Recommendation statistics", "Rejected", 1);
+  await count("Recommendation statistics", "Tags covered", 2);
+  await page.getByText("Rejected records", { exact: true }).click();
+  await expect(
+    page
+      .getByRole("row")
+      .filter({ hasText: "Invalid count" })
+      .getByRole("cell", { name: "5", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "Unknown tag endpoint", exact: true }),
+  ).toBeVisible();
+  await screenshot("catalog-preview");
+  await page.reload();
+  await button("Catalog").click();
+  await count("Tags", "New", 2);
+  await button("Cancel import").click();
+  await expect(button("Download catalog")).toBeEnabled();
+  await preview(mixedTags, mixedPairs);
+  await count("Tags", "New", 2);
+  await activate();
+  for (let index = 0; index < 2; index++) {
+    await preview(mixedTags, mixedPairs);
+    await count("Tags", "New", 0);
+    await count("Tags", "Updated", 0);
+    await count("Tags", "Unchanged", 2);
+    await count("Tags", "Outdated", 0);
+    await activate();
+  }
+  await preview("tag,category,count,alias\nlake,0,7,\n", undefined, true);
+  await count("Tags", "Updated", 1);
+  await count("Tags", "Outdated", 1);
+  await activate();
+  await preview(
+    "tag,category,count,alias\n" + "bad,0,-1,\n".repeat(51),
+    undefined,
+    true,
+  );
+  await expect(apply).toBeDisabled();
+  await count("Tags", "Rejected", 51);
+  await count("Tags", "Outdated", 0);
+  await expect(page.getByText(/Rejected tag records prevent/)).toBeVisible();
+  await page.getByText("Rejected records", { exact: true }).click();
+  await expect(page.locator(".catalog-issues tbody tr")).toHaveCount(50);
+  await button("Load more records").click();
+  await expect(page.locator(".catalog-issues tbody tr")).toHaveCount(51);
+  await expect(button("Load more records")).toHaveCount(0);
+  await button("Cancel import").click();
+  await expect(button("Download catalog")).toBeEnabled();
   await button("Library").click();
 }

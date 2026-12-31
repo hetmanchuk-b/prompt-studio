@@ -1,3 +1,4 @@
+import Database from "better-sqlite3";
 import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
@@ -33,6 +34,64 @@ function directory() {
 }
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+test("S2-3: the recommended source owns its revision, accepted pairs and credits", async () => {
+  const dir = directory();
+  const server = createServer({ PROMPT_STUDIO_PROFILE_DIR: dir });
+  await server.close();
+  const remote = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(new Response(tags))
+    .mockResolvedValueOnce(new Response(pairs));
+  vi.stubGlobal("fetch", remote);
+  const jobs = catalogTransfers(dir, sample);
+  const job = jobs.start({ kind: "download" })!;
+  try {
+    await vi.waitFor(() => expect(job.state).toBe("staged"));
+    expect(
+      jobs.preview(job.id, { source: "manual", replace: false }),
+    ).toBeNull();
+    jobs.preview(job.id, {});
+    await vi.waitFor(() => expect(job.state).toBe("preview"), {
+      timeout: 3000,
+    });
+    expect(job.preview).toMatchObject({
+      source: packageSource,
+      replace: true,
+      pairs: { accepted: 1, covered: 2 },
+    });
+    jobs.review(job.id)!.apply();
+    await vi.waitFor(() => expect(job.state).toBe("applied"), {
+      timeout: 3000,
+    });
+    const db = new Database(join(dir, "studio.sqlite"), { readonly: true });
+    try {
+      expect(
+        db
+          .prepare(
+            "SELECT source_key,revision,pairs_revision FROM catalog_sources",
+          )
+          .get(),
+      ).toEqual({
+        source_key: packageSource,
+        revision: packageRevision,
+        pairs_revision: packageRevision,
+      });
+      expect(
+        db.prepare("SELECT notice FROM catalog_source_notices").pluck().get(),
+      ).toContain("MIT License");
+      expect(
+        db.prepare("SELECT pair_count FROM catalog_pairs").pluck().get(),
+      ).toBe(5);
+      expect(db.prepare("SELECT * FROM tags").all()).toEqual([]);
+    } finally {
+      db.close();
+    }
+  } finally {
+    await jobs.review(job.id)?.close();
+    jobs.discard();
+  }
 });
 
 test("S2-2: an explicit POST starts the pinned package and cancelling aborts live I/O", async () => {
