@@ -1,0 +1,48 @@
+# Stage 1 · Library
+
+Design approved. Implementation is on hold. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
+
+Build a personal library that starts empty. A single card model supports one tag, arbitrary text or a full preset combining dozens of tags with free text. The owner can organize, find, preview, edit and recover cards offline.
+
+- [Cards and tags](01-cards.md) defines content, weights, relations and media.
+- [Library management](01-management.md) defines categories, views, selection and recovery.
+- [ADR-003](../adr/003-library-identity.md) explains shared identities and ordered content.
+
+## Increments and acceptance cases
+
+Implement one approved increment at a time. Verify each separately and keep its changes in a separate commit. Use synthetic fixtures and disposable profiles.
+
+### 1.1 · Categories and migrations · LIB-1
+
+- S1-1: Upgrade a Stage 0 profile twice. Its theme survives, migrations run once and the library starts empty. A second profile sees none of the first profile's changes.
+- S1-2: Create a nested tree, rename, reorder and reparent a branch. Restart and verify IDs, metadata and order. Reject blank names, missing parents and moves into self or descendants without changing the tree.
+
+### 1.2 · Cards and weights · LIB-2
+
+- S1-3: Save and reopen a single tag, a text-only card and a preset with 36 tag occurrences, repeated tags and interleaved multiline text. Compare order, exact text, references and overrides after restart. Reject blank titles or empty prompt values without partial writes.
+- S1-4: Share a tag across two cards. Change one occurrence's weight, then change and reset the card default. Verify inheritance, explicit overrides and the untouched second card.
+
+### 1.3 · Library interface · LIB-1, LIB-2
+
+- S1-5: Create and edit categories and cards in the two-pane UI. Cancel an edit without changes. Switch Grid/List and toggle descendant inclusion. A card in two visible categories appears once in combined results. Editing it from either location updates both.
+
+### 1.4 · Previews · LIB-2
+
+- S1-6: Exercise file selection, drop and paste with synthetic images. Remove the source and reopen the preview. Verify metadata removal and thumbnail generation. A failed replacement preserves the previous image. Remove the preview and verify the fallback.
+
+### 1.5 · Search, favorites and relations · LIB-2
+
+- S1-7: Find cards through each searchable field. Verify favorites and recent edits across restarts. Add a relation, verify both directions and reject self-links, duplicates and contradictory links.
+
+### 1.6 · Selection and bulk actions · LIB-1
+
+- S1-8: Exercise single, range and disjoint selection, drag and keyboard alternatives. Reorder cards independently in two categories. Compare moving, adding a membership and duplicating. A rejected group move leaves all items in place.
+
+### 1.7 · Trash and end-to-end review · LIB-1, LIB-2
+
+- S1-9: Cancel category deletion, then exercise both removal choices. Restore a trashed branch after restart. Verify surviving memberships, shared tags and previews. Cancel permanent deletion before testing confirmed deletion.
+- S1-10: Run the complete offline library flow in Playwright. Verify profile isolation, migrations and checkout privacy again. Record results and outstanding failures in the [handoff](../../HANDOFF.md).
+
+## Boundaries
+
+Defer Danbooru import and implication rules to Stage 2, the resizable workspace and saved category views to Stage 3, and prompt insertion, parsing, conflict warnings and weight serialization to Stage 4 or later. Workflow routing, character slots, projects and archive operations follow the [roadmap](../roadmap.md). A library preset is reusable content, independent of those features.

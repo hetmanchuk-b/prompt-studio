@@ -3,7 +3,7 @@
 | ID      | Observable behavior                                                                                                                                                                                            |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LIB-1   | Create, rename, move and reorder nested categories and cards by drag and drop. Prevent cycles. Support single and multiple selection.                                                                          |
-| LIB-2   | Require title and prompt value. Allow multiple tags per card, optional description, preview, default weight, aliases, favorite, related and incompatible tags.                                                 |
+| LIB-2   | Require title and prompt value. Support single tags, free text and ordered presets with dozens of tags and text. Allow weights, aliases, descriptions, notes, previews, favorites and tag relations.           |
 | LIB-3   | Import a large local Danbooru tag dataset. Report rejected rows and duplicates. Search names and aliases. Preserve custom edits on reimport.                                                                   |
 | WF-1    | Import ComfyUI workflow JSON for inspection. Show detected text fields and node IDs. Flag ambiguous fields for review. Allow manual creation and correction.                                                   |
 | WF-2    | Save editable templates with names, roles, defaults, visibility, category mappings, field order and character binding. Switching templates updates visible fields without losing drafts.                       |

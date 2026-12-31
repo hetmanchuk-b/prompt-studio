@@ -1,6 +1,8 @@
 # Handoff
 
-[Stage 0](docs/specs/00-foundation.md) · Windows x64. Published 0.1 (`0ce82b8`) and 0.2 (`2c0e948`) on main. Increment 0.3 is local.
+[Stage 1 · Library](docs/specs/01-library.md) design approved. Implementation is on hold at the owner's request. No Stage 1 increments have started.
+
+[Stage 0](docs/specs/00-foundation.md) · Windows x64. Published 0.1 (`0ce82b8`), 0.2 (`2c0e948`) and 0.3 (`a7c24c0`) on main.
 
 - S0-1 passed. With Node.js 24.24.0 and pnpm 11.25.0, dependencies installed from the frozen lockfile with strict peers in a fresh directory using cached packages. Lint, formatting, type checks, tests and both builds passed. The compiled Fastify health route responded in process.
 - S0-2 passed in the checkout. Git excluded synthetic private paths and kept migration, configuration example and lockfile paths eligible. This test skips in copies without Git metadata.
@@ -14,4 +16,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: review 0.3 before publication. Draft the [Stage 1](docs/roadmap.md) library specification with the owner before implementation.
+Next action: wait for the owner to authorize implementation, then start 1.1 only (category hierarchy, migrations and isolation checks).

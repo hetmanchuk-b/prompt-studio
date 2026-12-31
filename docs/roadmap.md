@@ -5,7 +5,7 @@ Each stage ends with a working demonstration, tests and review. Write detailed s
 | Stage           | Exit demonstration                                                                | Requirements |
 | --------------- | --------------------------------------------------------------------------------- | ------------ |
 | 0 · Foundation  | Launch offline, persist a preference privately, restart and verify isolation      | DATA-1       |
-| 1 · Library     | Manage nested categories, cards and relations                                     | LIB-1, LIB-2 |
+| 1 · Library     | [Manage categories, universal cards and tag relations](specs/01-library.md)       | LIB-1, LIB-2 |
 | 2 · Catalog     | Import and search a large local Danbooru dataset twice without duplicates         | LIB-3        |
 | 3 · Workspace   | Browse three resizable panels and restore category views                          | UI-1         |
 | 4 · Editor      | Compose, edit, undo and copy a field without losing raw text                      | EDIT-1       |

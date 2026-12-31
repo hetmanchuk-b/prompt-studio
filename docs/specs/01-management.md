@@ -1,0 +1,32 @@
+# Library management
+
+Part of [Stage 1](01-library.md) · LIB-1 and LIB-2.
+
+## Categories
+
+Start without sample cards or categories. Allow any practical nesting depth without an artificial level limit. Each category has a stable ID, required name, optional description, local icon, color and parent, and a manual sibling position. A category may hold both cards and subcategories. Prevent cycles on every move.
+
+A categorized card has one primary category for future routing and any number of additional memberships. Store manual card order separately in each category. A card without memberships appears in Uncategorized. Editing a shared card updates every view. Duplicating creates an independent card with a new ID.
+
+Show direct members by default. An **Include subcategories** switch adds descendants. Combined views show a card once even if several memberships match.
+
+## Interface and discovery
+
+Keep the Stage 0 header, themes and English message catalog. Use a collapsible category tree on the left and a searchable Grid or List on the right. Create and edit cards in a modal with Save and Cancel. Keep the future workflow panel available for [Stage 3](../workspace.md).
+
+Search the personal library by title, prompt content, individual tags, aliases and description. Provide computed views for All Cards, Favorites, Recent (recently edited), Uncategorized and Trash. Exclude trashed items from ordinary views. Favorites and virtual views never duplicate stored cards.
+
+## Selection and actions
+
+Stage 1 uses Manage behavior. Reserve Browse for future click-to-insert behavior.
+
+- Click selects, Ctrl+Click toggles an item, Shift+Click selects a range, Ctrl+A selects all visible items and Escape clears selection.
+- Double-click edits a card, F2 renames, right-click opens the context menu and Delete moves the selection to Trash. Keep normal text editing shortcuts inside inputs.
+- Drag to move or reorder categories and cards. Ctrl+Drag adds a card to another category without moving it or changing its primary category. Provide keyboard-accessible alternatives for drag and wheel operations.
+- Support single and multiple selection. Bulk card actions include move, add to category, favorite or unfavorite, duplicate and move to Trash. Keep focus, selection and disabled states distinguishable without relying on color alone.
+
+## Recovery
+
+Distinguish removing a membership from trashing the card everywhere. When deleting a category, offer to move its contents to the parent, move the branch and its contents to Trash, or cancel. At the root, promote child categories to the root and keep cards without remaining memberships in Uncategorized.
+
+Keep cards available in surviving categories when a branch is trashed. Preserve a single primary membership for categorized cards. Restore trashed items with their content and valid links. Require confirmation for permanent deletion. Never purge automatically or delete shared tags when deleting a card.
