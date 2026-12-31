@@ -1,0 +1,369 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+} from "node:fs";
+import { createServer, request } from "node:http";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { chromium, type Browser } from "@playwright/test";
+
+const root = process.cwd();
+const children = new Set<ChildProcessWithoutNullStreams>();
+
+function snapshot(base = root) {
+  const entries: string[] = [];
+  function visit(directory: string) {
+    for (const name of readdirSync(directory).sort()) {
+      if ([".git", "node_modules", ".idea"].includes(name)) continue;
+      const path = join(directory, name);
+      const stat = lstatSync(path);
+      const key = relative(base, path);
+      if (stat.isDirectory()) {
+        entries.push(key + "/");
+        visit(path);
+      } else if (
+        stat.isFile() &&
+        (base !== root ||
+          !/(^\.env|\.sqlite|\.db($|-)|\.log$|\.bak$)/i.test(name))
+      ) {
+        entries.push(
+          key +
+            ":" +
+            createHash("sha256").update(readFileSync(path)).digest("hex"),
+        );
+      } else {
+        entries.push(key);
+      }
+    }
+  }
+  visit(base);
+  return entries;
+}
+
+async function listen(relayPort?: number) {
+  const server = createServer(async (req, res) => {
+    if (!relayPort) return res.end("unrelated");
+    const proof = await fetch(`http://127.0.0.1:${relayPort}${req.url}`);
+    return res.end(await proof.text());
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  assert(address && typeof address !== "string");
+  return {
+    port: address.port,
+    close: () =>
+      new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      ),
+  };
+}
+
+function launch(directory: string, port: number, profile: string) {
+  const bat = join(directory, "Start Prompt Studio.bat");
+  const child = spawn("cmd.exe", ["/d", "/s", "/c", `""${bat}""`], {
+    cwd: directory,
+    windowsHide: true,
+    windowsVerbatimArguments: true,
+    env: {
+      ...process.env,
+      PROMPT_STUDIO_PORT: String(port),
+      PROMPT_STUDIO_PROFILE_DIR: profile,
+      PROMPT_STUDIO_NO_BROWSER: "1",
+    },
+  });
+  children.add(child);
+  let output = "";
+  child.stdout.on("data", (chunk: Buffer) => {
+    output += chunk.toString();
+  });
+  child.stderr.on("data", (chunk: Buffer) => {
+    output += chunk.toString();
+  });
+  let finished = false;
+  let code: number | null = null;
+  child.on("error", (error) => {
+    output += error.message;
+    finished = true;
+  });
+  child.on("close", (exitCode) => {
+    code = exitCode;
+    finished = true;
+    children.delete(child);
+  });
+  async function until(check: (text: string) => boolean) {
+    const deadline = Date.now() + 20_000;
+    while (!check(output)) {
+      assert(!finished, `Launcher exited (${code}): ${output}`);
+      assert(Date.now() < deadline, `Launcher timed out: ${output}`);
+      await delay(50);
+    }
+    return output;
+  }
+  async function waitExit() {
+    const deadline = Date.now() + 15_000;
+    while (!finished) {
+      assert(Date.now() < deadline, `Launcher did not exit: ${output}`);
+      await delay(50);
+    }
+    assert(!output.includes(profile), "Launcher disclosed a profile path");
+    assert.doesNotMatch(output, /"theme"|\b(light|dark|system)\b/i);
+    return { code, output };
+  }
+  return { child, until, waitExit };
+}
+
+async function status(port: number, headers: Record<string, string>) {
+  return new Promise<number>((resolve, reject) => {
+    const req = request(
+      { hostname: "127.0.0.1", port, path: "/api/health", headers },
+      (res) => {
+        res.resume();
+        res.on("end", () => resolve(res.statusCode ?? 0));
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+async function main() {
+  assert.equal(
+    process.platform,
+    "win32",
+    "This test exercises Windows launchers",
+  );
+  const before = snapshot();
+  const temp = mkdtempSync(join(tmpdir(), "Prompt Studio E2E "));
+  let browser: Browser | undefined;
+  try {
+    const directory = join(temp, "Production app with spaces");
+    // Copy only production inputs and use the installed dependencies through a junction.
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(directory);
+    for (const name of [
+      "dist",
+      "migrations",
+      "package.json",
+      "Install Prompt Studio.bat",
+      "Start Prompt Studio.bat",
+    ]) {
+      cpSync(join(root, name), join(directory, name), { recursive: true });
+    }
+    symlinkSync(
+      join(root, "node_modules"),
+      join(directory, "node_modules"),
+      "junction",
+    );
+    const productionBefore = snapshot(directory);
+    const profile = join(temp, "private profile");
+    const spare = await listen();
+    const port = spare.port;
+    await spare.close();
+    const first = launch(directory, port, profile);
+    await first.until((out) => out.includes("Prompt Studio ready"));
+    await assert.rejects(
+      fetch(`http://127.0.0.2:${port}/api/health`, {
+        signal: AbortSignal.timeout(2000),
+      }),
+      "The listener must bind only to 127.0.0.1",
+    );
+    assert.equal(await status(port, { host: `127.0.0.1:${port}` }), 200);
+    assert((await status(port, { host: "unexpected.example" })) >= 400);
+    assert(
+      (await status(port, { origin: "https://unexpected.example" })) >= 400,
+    );
+    const repeat = launch(directory, port, profile);
+    await repeat.until((out) => out.includes("Prompt Studio already running"));
+    assert.equal((await repeat.waitExit()).code, 0);
+    const other = await launch(
+      directory,
+      port,
+      join(temp, "other profile"),
+    ).waitExit();
+    assert.notEqual(other.code, 0);
+    assert.match(other.output, /port/i);
+    const relay = await listen(port);
+    try {
+      const redirected = await launch(
+        directory,
+        relay.port,
+        profile,
+      ).waitExit();
+      assert.notEqual(redirected.code, 0);
+      assert.match(redirected.output, /port/i);
+    } finally {
+      await relay.close();
+    }
+
+    try {
+      browser = await chromium.launch();
+    } catch {
+      browser = await chromium.launch({ channel: "msedge" });
+    }
+    const context = await browser.newContext({ colorScheme: "dark" });
+    const externalRequests: string[] = [];
+    await context.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.hostname === "127.0.0.1" && url.port === String(port))
+        await route.continue();
+      else {
+        externalRequests.push(url.href);
+        await route.abort();
+      }
+    });
+    const page = await context.newPage();
+    await page.route(
+      "**/api/preferences/theme",
+      (route) => route.fulfill({ status: 503 }),
+      { times: 1 },
+    );
+    await page.goto(`http://127.0.0.1:${port}`);
+    await page.getByRole("heading", { name: "Prompt Studio" }).waitFor();
+    await page.getByRole("button", { name: "Retry" }).click();
+    await page.getByRole("radio", { name: "Dark", disabled: false }).waitFor();
+    await page.route(
+      "**/api/preferences/theme",
+      (route) => route.fulfill({ status: 503 }),
+      { times: 1 },
+    );
+    await page.getByRole("radio", { name: "Light" }).click();
+    await page.getByRole("alert").waitFor();
+    assert.equal(
+      await page
+        .getByRole("radio", { name: "Dark" })
+        .getAttribute("aria-checked"),
+      "true",
+    );
+    const dark = () =>
+      page.locator("html").evaluate((el) => el.classList.contains("dark"));
+    async function choose(name: string, theme: string) {
+      const response = page.waitForResponse(
+        (res) =>
+          res.url().endsWith("/api/preferences/theme") &&
+          res.request().method() === "PUT",
+      );
+      await page
+        .getByRole("button", { name, exact: true })
+        .or(page.getByRole("radio", { name, exact: true }))
+        .click();
+      const saved = await response;
+      assert.equal(saved.status(), 200);
+      assert.deepEqual(await saved.json(), { theme });
+    }
+    async function screenshot(name: string) {
+      const directory = process.env.PROMPT_STUDIO_SCREENSHOT_DIR;
+      if (directory)
+        await page.screenshot({
+          path: join(directory, name + ".png"),
+          animations: "disabled",
+        });
+    }
+    await choose("Light", "light");
+    await page.waitForFunction(
+      () => !document.documentElement.classList.contains("dark"),
+    );
+    await screenshot("light");
+    await page.emulateMedia({ colorScheme: "dark" });
+    assert.equal(await dark(), false);
+    await choose("Dark", "dark");
+    await page.waitForFunction(() =>
+      document.documentElement.classList.contains("dark"),
+    );
+    await screenshot("dark");
+    await page.emulateMedia({ colorScheme: "light" });
+    assert.equal(await dark(), true);
+    await choose("System", "system");
+    await page.waitForFunction(
+      () => !document.documentElement.classList.contains("dark"),
+    );
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.waitForFunction(() =>
+      document.documentElement.classList.contains("dark"),
+    );
+    first.child.stdin.write("stop\n");
+    const stopped = await first.waitExit();
+    assert.equal(stopped.code, 0);
+    assert.match(stopped.output, /Prompt Studio stopped/);
+    const second = launch(directory, port, profile);
+    await second.until((out) => out.includes("Prompt Studio ready"));
+    const saved = await fetch(`http://127.0.0.1:${port}/api/preferences/theme`);
+    assert.deepEqual(await saved.json(), { theme: "system" });
+    await page.reload();
+    await page
+      .getByRole("radio", { name: "System" })
+      .and(page.locator('[data-state="on"]'))
+      .waitFor();
+    await page.waitForFunction(() =>
+      document.documentElement.classList.contains("dark"),
+    );
+    assert.deepEqual(
+      externalRequests,
+      [],
+      "The production UI must work offline",
+    );
+    await context.close();
+    second.child.stdin.write("stop\n");
+    assert.equal((await second.waitExit()).code, 0);
+    const foreign = await listen();
+    try {
+      const conflict = await launch(
+        directory,
+        foreign.port,
+        profile,
+      ).waitExit();
+      assert.notEqual(conflict.code, 0);
+      assert.match(conflict.output, /port/i);
+    } finally {
+      await foreign.close();
+    }
+    assert(existsSync(join(profile, "studio.sqlite")));
+    assert.deepEqual(
+      snapshot(directory),
+      productionBefore,
+      "Launch changed the production tree",
+    );
+  } finally {
+    await browser?.close();
+    for (const child of children) {
+      child.stdin.write("stop\n");
+      if (child.pid) {
+        await new Promise<void>((resolve) => {
+          const killer = spawn(
+            "taskkill.exe",
+            ["/pid", String(child.pid), "/t", "/f"],
+            { stdio: "ignore" },
+          );
+          killer.on("error", () => resolve());
+          killer.on("close", () => resolve());
+        });
+      }
+    }
+    rmSync(temp, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 200,
+    });
+    assert.deepEqual(
+      snapshot(),
+      before,
+      "Production session changed the checkout",
+    );
+  }
+}
+
+await main();
+process.stdout.write("S0-5/6/7/9 launch checks passed\n");

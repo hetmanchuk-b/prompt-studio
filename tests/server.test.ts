@@ -1,8 +1,26 @@
 import { expect, test } from "vitest";
 import { createServer } from "../src/server/app.js";
+import { parsePort } from "../src/server/launch.js";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+test("S0-6: the launcher accepts only decimal TCP ports", () => {
+  expect(parsePort()).toBe(3210);
+  expect(parsePort("65535")).toBe(65535);
+  for (const invalid of [
+    "",
+    "0",
+    "-1",
+    "65536",
+    " 3210",
+    "12.3",
+    "1e2",
+    "3210/path",
+  ]) {
+    expect(() => parsePort(invalid)).toThrow(/PROMPT_STUDIO_PORT/);
+  }
+});
 
 test("the server identifies the app without a listener", async ({
   onTestFinished,

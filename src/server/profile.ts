@@ -1,4 +1,5 @@
 import Database from "better-sqlite3";
+import { createHmac } from "node:crypto";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { fileURLToPath } from "node:url";
@@ -26,7 +27,21 @@ export function openProfile(env: ProfileEnvironment) {
     db.exec("UPDATE preferences SET theme = 'dark' WHERE id = 1");
     db.exec("ROLLBACK");
     if (!read.get()) throw new Error("Missing preferences.");
+    const identity = db
+      .prepare<[], { secret: Buffer }>(
+        "SELECT secret FROM local_instance WHERE id = 1",
+      )
+      .get();
+    if (!identity || identity.secret.length !== 32)
+      throw new Error("Missing local key.");
     return {
+      // Bind the proof to the directory as well, so a copied profile is distinct.
+      proveInstance: (challenge: string) =>
+        createHmac("sha256", identity.secret)
+          .update(db.name)
+          .update("\0")
+          .update(challenge)
+          .digest("hex"),
       theme: () => read.get()!.theme,
       setTheme: (theme: Theme) => {
         write.run(theme);

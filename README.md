@@ -1,6 +1,21 @@
 # Prompt Studio
 
-A local Windows workspace for building ComfyUI prompts by hand. The current development scaffold checks the toolchain. Prompt editing and the Windows launchers are still planned.
+A local Windows workspace for building ComfyUI prompts by hand. Stage 0 provides an empty workspace and saves your Dark, Light or System theme. Prompt editing is planned.
+
+## Run on Windows
+
+1. Install Node.js 24.24.0 with npm. Double-click **Install Prompt Studio.bat** while online. It runs pnpm 11.25.0 through npm, installs locked packages and builds the application. Repeat after updating the source.
+2. Double-click **Start Prompt Studio.bat**. The default browser opens at [127.0.0.1:3210](http://127.0.0.1:3210). No internet connection or ComfyUI is required after installation.
+3. Keep the console open. Press Ctrl+C in it to stop the server, or type `stop` and press Enter. Closing the tab leaves the server running.
+
+If the browser stays closed, open the address printed in the console. A repeat launch reuses the running instance for the same profile. If another application or profile owns the port, choose a free one in PowerShell and start again in the same window.
+
+```powershell
+$env:PROMPT_STUDIO_PORT = "3211"
+& ".\Start Prompt Studio.bat"
+```
+
+Use a decimal port from 1 to 65535. Set `PROMPT_STUDIO_NO_BROWSER=1` for automation without browser launch or BAT pauses. If startup reports a missing build, check `node --version` and rerun the installer. For storage errors check the profile location and write permissions. Preserve the original database when troubleshooting.
 
 ## Windows development
 
@@ -15,15 +30,15 @@ pnpm.cmd check
 
 The first install needs network access for packages and the native SQLite driver. The pinned SQLite package includes Windows binaries. Keep its implicit native rebuild disabled in `pnpm-workspace.yaml`.
 
-`check` runs ESLint, Prettier, TypeScript, Vitest and the client and server builds. The SQLite test uses a disposable database. The ignore test needs a Git checkout. Playwright browsers are deferred to the launcher tests.
+`check` runs ESLint, Prettier, TypeScript, Vitest and the client and server builds. The ignore test needs a Git checkout. Run `pnpm.cmd test:e2e` after building for Windows launcher checks with Playwright Chromium or installed Microsoft Edge. All tests use disposable profiles. If global pnpm cannot switch versions, replace `pnpm.cmd` with `npm.cmd exec --yes --package=pnpm@11.25.0 -- pnpm`.
 
-Run `pnpm.cmd dev` for the Vite client preview and stop it with Ctrl+C. The server factory is tested in process and does not start a listener. Build output goes to `dist/client` and `dist/server` with shared modules under `dist/shared`.
+The Vite-only preview (`pnpm.cmd dev`) has no preferences API. Use the built application for theme changes. Build output goes to `dist/client` and `dist/server` with shared modules under `dist/shared`.
 
 ## Private profile
 
 The server factory accepts an explicit environment. It uses `%LOCALAPPDATA%\PromptStudio\studio.sqlite` by default. To select a separate profile, supply `PROMPT_STUDIO_PROFILE_DIR` as an absolute directory outside the checkout. On Windows use a drive letter. UNC paths are rejected. Keep the top-level `migrations/` directory beside `dist/` when running compiled code.
 
-The theme API is currently exercised in process. Tests always supply temporary storage. See the [Stage 0 contract](docs/specs/00-foundation.md) for API details.
+See the [Stage 0 contract](docs/specs/00-foundation.md) for API details.
 
 ## Project guides
 

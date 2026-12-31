@@ -4,15 +4,42 @@ import { themes, type Theme } from "../shared/theme.js";
 import { openProfile } from "./profile.js";
 import type { ProfileEnvironment } from "./profile-path.js";
 
-export function createServer(env: ProfileEnvironment) {
+export function createServer(env: ProfileEnvironment, port?: number) {
   const server = Fastify({
     logger: false,
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
   });
   const profile = openProfile(env);
+  const proveInstance = (challenge: string) =>
+    profile.proveInstance(port + ":" + challenge);
   server.addHook("onClose", async () => {
     profile.close();
   });
+  if (port !== undefined) {
+    const host = "127.0.0.1" + (port === 80 ? "" : ":" + port);
+    server.addHook("onRequest", async (request, reply) => {
+      const { origin } = request.headers;
+      if (
+        request.headers.host !== host ||
+        (origin !== undefined && origin !== "http://" + host)
+      ) {
+        return reply.code(403).send();
+      }
+      reply.header("Cache-Control", "no-store");
+      reply.header(
+        "Content-Security-Policy",
+        "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+      );
+    });
+    server.get<{ Params: { challenge: string } }>(
+      "/api/instance/:challenge",
+      (request, reply) => {
+        const { challenge } = request.params;
+        if (!/^[a-f0-9]{64}$/.test(challenge)) return reply.code(400).send();
+        return proveInstance(challenge);
+      },
+    );
+  }
   server.get("/api/health", () => ({ name: appName }));
   const path = "/api/preferences/theme";
   server.get(path, () => ({ theme: profile.theme() }));
@@ -34,5 +61,5 @@ export function createServer(env: ProfileEnvironment) {
       return { theme };
     },
   );
-  return server;
+  return Object.assign(server, { proveInstance });
 }

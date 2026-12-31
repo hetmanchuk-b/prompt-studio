@@ -1,6 +1,6 @@
 # Stage 0 · Foundation
 
-Status: design approved, increments 0.1 and 0.2 verified. Covers DATA-1 and the first persistence check for UI-1.
+Status: increments 0.1–0.3 implemented. See [handoff](../../HANDOFF.md) for Windows verification and limits. Covers DATA-1 and the first persistence check for UI-1.
 
 Goal: launch a minimal local shell on Windows and verify a private profile survives restart. Defer user libraries, workflow parsing, editor behavior and archive implementation.
 
@@ -26,6 +26,8 @@ Require an absolute profile path and check the resolved parent before creating m
 ## 0.3 · Windows launch
 
 Provide two launchers. `Install Prompt Studio.bat` installs locked dependencies and builds the app. `Start Prompt Studio.bat` checks prerequisites, starts the built server and opens the default browser after startup succeeds. Default to `http://127.0.0.1:3210` with a configurable port. Document setup, overrides, Ctrl+C shutdown and troubleshooting.
+
+Use `PROMPT_STUDIO_PORT` for a decimal port from 1 to 65535. Set `PROMPT_STUDIO_NO_BROWSER=1` to suppress browser launch and interactive pauses in automation. On a busy port, verify a fresh challenge against the selected profile before opening the URL. Never send the profile path or its private key over HTTP. Test shutdown through the same close routine as Ctrl+C.
 
 Show the app name, a top bar with a shadcn/ui theme control and an empty workspace. Use shared color, spacing and typography tokens and local fonts and icons. Ship English only. Keep UI messages in an English catalog with stable keys, including accessible labels and errors. Defer other translations, a language selector and the editor layout.
 
