@@ -1,0 +1,36 @@
+# Catalog experience
+
+Part of [Stage 2](02-catalog.md) · LIB-3.
+
+## Browse and edit
+
+Place **Catalog** alongside **Library**. Use a compact virtualized list with search, filters and a collapsible details pane. Keep English UI strings in the existing message catalog. Do not provide tag translations or language-specific translation fields.
+
+Show all source types by default. Let users filter General, Artist, Copyright, Character and Meta independently, filter by post count and remember their choices. Keep source types independent of personal categories. Provide In Library, Hidden and Outdated filters. Omit hidden and outdated tags from ordinary suggestions. Hiding a tag must not change existing cards.
+
+Store the exact original name, for example `blue_eyes`. Display `blue eyes` by default and provide an underscore switch. Let the user choose the format for **Copy tag**. Changing presentation must never rewrite a stored tag or prompt.
+
+Details show the canonical name, type, post count when known, source, status, aliases, optional user description and notes, links to personal cards and available relationships. Allow users to create custom tags, edit personal fields, hide or unhide a tag and open linked cards. Distinguish source aliases from editable custom aliases.
+
+## Search
+
+Match names and aliases case-insensitively. Treat spaces and underscores alike. All query terms must match, in any order, including partial words. For example, `blue_eyes`, `blue eyes`, `eyes blue` and `blu ey` should find the same tag.
+
+Rank exact canonical matches first, then exact aliases, name prefixes, whole-word matches and partial matches. Break ties by descending post count, then canonical name and stable ID. Keep an exact match ahead of a more popular partial match. Defer typo correction.
+
+Use server-side indexed SQLite search with bounded result pages. Evaluate FTS5 and supplementary indexes against all required match types. Avoid loading the full catalog into React. Start with 100 results per page and 100–150 ms input debounce. Benchmark one million synthetic tags. Target typical local search responses within 100 ms excluding debounce. Report the hardware, query mix, median and 95th percentile. These are design targets pending measurement.
+
+## Recommendations
+
+Show ranked tags that frequently occur with the selected tag using the local companion dataset. Explain the statistical basis and keep scores distinct from post counts. Do not call co-occurrence a probability unless the source defines it that way. Suppress duplicate suggestions, the selected tag and unresolved endpoints. Show a clear empty state when statistics are unavailable.
+
+Keep **Related** and **Incompatible** as the symmetric personal relationships defined in [Stage 1](01-cards.md#shared-tags). **Implies** is directional, from a specific tag to a broader one. Import and display it only if a compatible verified source exists. Never derive implications from co-occurrence. Suggestions and relationships do not insert, remove or replace prompt content automatically.
+
+## Add to Library
+
+Support single selection and ordered multiple selection. Show the selected order and allow review before saving.
+
+- **Create separate cards** creates one independent single-tag card per selected tag.
+- **Create preset** opens one editable universal card with the selected tags in order. Allow title, literal text, weights and categories through the existing editor.
+
+Reuse exact shared tag identities. If a tag already has personal cards, offer **Open in Library** and make intentional duplication explicit. Show all linked cards where relevant. Do not merge tags solely because their display names or aliases match. Canceling leaves Library unchanged. Save a batch atomically.

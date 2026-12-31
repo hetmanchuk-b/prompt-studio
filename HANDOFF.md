@@ -1,6 +1,8 @@
 # Handoff
 
-[Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Published 1.1 (`a9d3b22`), 1.2 (`ae79660`), 1.3 (`7ab9f79`), 1.4 (`4eb30d2`), 1.5 (`9a4c1c8`) and 1.6 (`e677f6c`). Increment 1.7 completes Stage 1.
+[Stage 2 · Catalog](docs/specs/02-catalog.md) product decisions recorded locally. Implementation has not started.
+
+[Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Published 1.1 (`a9d3b22`), 1.2 (`ae79660`), 1.3 (`7ab9f79`), 1.4 (`4eb30d2`), 1.5 (`9a4c1c8`), 1.6 (`e677f6c`) and 1.7 (`eb1607c`). Stage 1 is complete.
 
 - S1-1 passed. A disposable Stage 0 profile retained its theme and original migration history across two upgrades. A second profile stayed empty.
 - S1-2 passed. Nested ordering, moves, metadata and IDs survived restart. Invalid moves and a simulated write failure left both sibling groups intact. An iterative traversal handled 15,000 levels.
@@ -32,4 +34,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: agree on the Stage 2 catalog import format, search behavior and reimport rules with the owner before writing the specification.
+Next action: review the Stage 2 specification with the owner. Begin 2.1 with the source and licensing review before implementing import adapters.

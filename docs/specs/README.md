@@ -5,5 +5,8 @@
   - [Cards and tags](01-cards.md) covers universal presets, weights, relationships and media.
   - [Library management](01-management.md) covers categories, views, selection and recovery.
   - [Trash](01-trash.md) defines recovery behavior and the local API.
+- [Stage 2 · Catalog](02-catalog.md) defines eight increments and acceptance cases for LIB-3.
+  - [Sources and updates](02-import.md) covers acquisition, validation, identity and reimport.
+  - [Catalog experience](02-discovery.md) covers search, recommendations and Library integration.
 
 For each later stage add a linked summary here and reference its requirement IDs in the [roadmap](../roadmap.md).

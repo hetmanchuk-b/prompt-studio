@@ -6,7 +6,7 @@ Each stage ends with a working demonstration, tests and review. Write detailed s
 | --------------- | --------------------------------------------------------------------------------- | ------------ |
 | 0 · Foundation  | Launch offline, persist a preference privately, restart and verify isolation      | DATA-1       |
 | 1 · Library     | [Manage categories, universal cards and tag relations](specs/01-library.md)       | LIB-1, LIB-2 |
-| 2 · Catalog     | Import and search a large local Danbooru dataset twice without duplicates         | LIB-3        |
+| 2 · Catalog     | [Import Danbooru tags twice without duplicates and search](specs/02-catalog.md)   | LIB-3        |
 | 3 · Workspace   | Browse three resizable panels and restore category views                          | UI-1         |
 | 4 · Editor      | Compose, edit, undo and copy a field without losing raw text                      | EDIT-1       |
 | 5 · Workflows   | Inspect JSON, customize templates and switch drafts safely                        | WF-1, WF-2   |
