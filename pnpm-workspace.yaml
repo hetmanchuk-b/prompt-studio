@@ -1,0 +1,3 @@
+# 13.2.0 ships Windows binaries. Avoid pnpm's implicit node-gyp rebuild.
+allowBuilds:
+  better-sqlite3: false
