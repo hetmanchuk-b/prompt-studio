@@ -1,0 +1,42 @@
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import { fileURLToPath } from "node:url";
+import type { Theme } from "../shared/theme.js";
+import { databasePath, type ProfileEnvironment } from "./profile-path.js";
+
+const migrationsFolder = fileURLToPath(
+  new URL("../../migrations/", import.meta.url),
+);
+
+export function openProfile(env: ProfileEnvironment) {
+  let connection: Database.Database | undefined;
+  try {
+    const db = new Database(databasePath(env));
+    connection = db;
+    migrate(drizzle(db), { migrationsFolder });
+    const read = db.prepare<[], { theme: Theme }>(
+      "SELECT theme FROM preferences WHERE id = 1",
+    );
+    const write = db.prepare<[Theme]>(
+      "UPDATE preferences SET theme = ? WHERE id = 1",
+    );
+    // Verify existing profiles are writable even when migrations are current.
+    db.exec("BEGIN IMMEDIATE");
+    db.exec("UPDATE preferences SET theme = 'dark' WHERE id = 1");
+    db.exec("ROLLBACK");
+    if (!read.get()) throw new Error("Missing preferences.");
+    return {
+      theme: () => read.get()!.theme,
+      setTheme: (theme: Theme) => {
+        write.run(theme);
+      },
+      close: () => db.close(),
+    };
+  } catch {
+    connection?.close();
+    throw new Error(
+      "Cannot open profile. Check the database and set PROMPT_STUDIO_PROFILE_DIR to an absolute, writable directory outside the checkout. On Windows use a drive letter.",
+    );
+  }
+}

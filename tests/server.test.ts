@@ -1,8 +1,15 @@
 import { expect, test } from "vitest";
 import { createServer } from "../src/server/app.js";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-test("the server identifies the app without a listener or profile", async () => {
-  const server = createServer();
+test("the server identifies the app without a listener", async ({
+  onTestFinished,
+}) => {
+  const directory = mkdtempSync(join(tmpdir(), "prompt-studio-health-"));
+  onTestFinished(() => rmSync(directory, { recursive: true, force: true }));
+  const server = createServer({ PROMPT_STUDIO_PROFILE_DIR: directory });
   try {
     const response = await server.inject("/api/health");
     expect(response.statusCode).toBe(200);

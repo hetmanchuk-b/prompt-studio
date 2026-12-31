@@ -1,6 +1,6 @@
 # Stage 0 · Foundation
 
-Status: design approved, increment 0.1 verified. Covers DATA-1 and the first persistence check for UI-1.
+Status: design approved, increments 0.1 and 0.2 verified. Covers DATA-1 and the first persistence check for UI-1.
 
 Goal: launch a minimal local shell on Windows and verify a private profile survives restart. Defer user libraries, workflow parsing, editor behavior and archive implementation.
 
@@ -15,6 +15,10 @@ Follow [ADR-002](../adr/002-runtime.md). Scaffold one package with separate modu
 ## 0.2 · Private profile
 
 Use `studio.sqlite` under the [default profile](../privacy.md) or the directory specified by `PROMPT_STUDIO_PROFILE_DIR`. Create storage only as needed. Persist the theme through the local API. Run integration tests with disposable directories.
+
+Require an absolute profile path and check the resolved parent before creating missing directories. On Windows require a drive letter and reject UNC aliases. Reject linked database files and sidecars. Startup errors must not disclose local paths. Close the database on shutdown or failed initialization.
+
+`GET /api/preferences/theme` returns the current choice. `PUT` accepts exactly one field, e.g. `{"theme":"system"}`, and returns the saved choice. The allowed values are `dark`, `light` and `system`. Reject invalid JSON bodies with HTTP 400. Exercise the API in process until 0.3 adds the listener.
 
 - S0-3: A fresh profile outside the source root defaults to Dark. Light, Dark and System persist across restarts without duplicate migrations. Invalid values are rejected and leave the previous choice intact.
 - S0-4: An unwritable path or path resolving inside the checkout stops startup with a useful error and no fallback database. A second isolated profile sees only defaults.

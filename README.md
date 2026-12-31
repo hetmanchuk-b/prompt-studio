@@ -19,6 +19,12 @@ The first install needs network access for packages and the native SQLite driver
 
 Run `pnpm.cmd dev` for the Vite client preview and stop it with Ctrl+C. The server factory is tested in process and does not start a listener. Build output goes to `dist/client` and `dist/server` with shared modules under `dist/shared`.
 
+## Private profile
+
+The server factory accepts an explicit environment. It uses `%LOCALAPPDATA%\PromptStudio\studio.sqlite` by default. To select a separate profile, supply `PROMPT_STUDIO_PROFILE_DIR` as an absolute directory outside the checkout. On Windows use a drive letter. UNC paths are rejected. Keep the top-level `migrations/` directory beside `dist/` when running compiled code.
+
+The theme API is currently exercised in process. Tests always supply temporary storage. See the [Stage 0 contract](docs/specs/00-foundation.md) for API details.
+
 ## Project guides
 
 - [Agent instructions](AGENTS.md) cover spec-driven development and documentation rules.
