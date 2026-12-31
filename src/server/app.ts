@@ -1,3 +1,4 @@
+import { catalogRoutes } from "./catalog-routes.js";
 import Fastify from "fastify";
 import { appName } from "../shared/app.js";
 import { themes, type Theme } from "../shared/theme.js";
@@ -59,6 +60,9 @@ export function createServer(env: ProfileEnvironment, port?: number) {
   });
   server.register(async (scope) => {
     trashRoutes(scope, profile.trash);
+  });
+  server.register(async (scope) => {
+    catalogRoutes(scope, profile.directory);
   });
   server.get("/api/health", () => ({ name: appName }));
   const path = "/api/preferences/theme";

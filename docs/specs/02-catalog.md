@@ -1,6 +1,6 @@
 # Stage 2 · Catalog
 
-Product decisions agreed. Increment 2.1 verified. Covers [LIB-3](../requirements.md) under [DATA-1 and DATA-2](../privacy.md).
+Product decisions agreed. Increment 2.2 verified. Covers [LIB-3](../requirements.md) under [DATA-1 and DATA-2](../privacy.md).
 
 Give a new user a searchable Danbooru catalog without manual data entry. Offer an optional download, local CSV import and manual tag creation. Keep Catalog separate from Library. Only an explicit user action creates personal cards. Search, recommendations and editing work offline after import.
 

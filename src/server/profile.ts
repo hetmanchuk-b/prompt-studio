@@ -1,3 +1,4 @@
+import { dirname } from "node:path";
 import Database from "better-sqlite3";
 import { createHmac } from "node:crypto";
 import { drizzle } from "drizzle-orm/better-sqlite3";
@@ -42,6 +43,7 @@ export function openProfile(env: ProfileEnvironment) {
     const cards = cardStore(db);
     const categories = categoryStore(db);
     return {
+      directory: dirname(db.name),
       categories,
       trash: trashStore(db, cards, categories),
       tags: tagStore(db),

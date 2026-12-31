@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Library } from "../library/library.js";
+import { Catalog } from "../catalog/catalog.js";
 import type { Theme } from "../../shared/theme.js";
 import { ThemeControl } from "./theme-control.js";
 import type { Messages } from "../messages.js";
@@ -43,6 +45,7 @@ export function WorkspaceShell({
   onThemeChange,
   onRetry,
 }: WorkspaceShellProps) {
+  const [view, setView] = useState<"library" | "catalog">("library");
   const statusMessage = {
     loading: messages.themeLoading,
     saving: messages.themeSaving,
@@ -63,6 +66,22 @@ export function WorkspaceShell({
             {messages.appName}
           </h1>
         </div>
+        <nav className="switch" aria-label={messages.workspaceViews}>
+          <button
+            className="btn"
+            aria-pressed={view === "library"}
+            onClick={() => setView("library")}
+          >
+            {messages.library}
+          </button>
+          <button
+            className="btn"
+            aria-pressed={view === "catalog"}
+            onClick={() => setView("catalog")}
+          >
+            {messages.catalog}
+          </button>
+        </nav>
         <ThemeControl
           messages={messages}
           theme={theme}
@@ -93,7 +112,12 @@ export function WorkspaceShell({
           )}
         </div>
       )}
-      <Library messages={messages} />
+      <div className={view === "library" ? "flex flex-1 min-h-0" : "hidden"}>
+        <Library messages={messages} shown={view === "library"} />
+      </div>
+      <div className={view === "catalog" ? "flex flex-1 min-h-0" : "hidden"}>
+        <Catalog messages={messages} shown={view === "catalog"} />
+      </div>
     </div>
   );
 }

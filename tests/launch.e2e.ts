@@ -22,6 +22,7 @@ import { checkTrash } from "./trash.e2e.ts";
 import { checkSelection } from "./selection.e2e.ts";
 import { checkDiscovery } from "./discovery.e2e.ts";
 import { checkPreviews } from "./preview.e2e.ts";
+import { checkCatalog } from "./catalog.e2e.ts";
 import { checkLibrary } from "./library.e2e.ts";
 
 const root = process.cwd();
@@ -366,6 +367,7 @@ async function main() {
     await page.waitForFunction(() =>
       document.documentElement.classList.contains("dark"),
     );
+    await checkCatalog(page, screenshot);
     await checkLibrary(page, screenshot);
     await screenshot("library");
     await checkPreviews(page, screenshot);
@@ -435,5 +437,5 @@ async function main() {
 
 await main();
 process.stdout.write(
-  "S0-5/6/7/9 launch and S1-5/6/7/8/9/10 library checks passed\n",
+  "S0-5/6/7/9 launch, S1-5/6/7/8/9/10 library and S2-2 transfer checks passed\n",
 );

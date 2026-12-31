@@ -49,7 +49,13 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-export function Library({ messages: m }: { messages: Messages }) {
+export function Library({
+  messages: m,
+  shown = true,
+}: {
+  messages: Messages;
+  shown?: boolean;
+}) {
   const [trash, setTrash] = useState<TrashEntry[]>([]);
   const [deleting, setDeleting] = useState<Category>();
   const [savingTrash, setSavingTrash] = useState(false);
@@ -113,7 +119,7 @@ export function Library({ messages: m }: { messages: Messages }) {
     current,
     !searching && !include && !!current,
     list,
-    !!editor || !!pending || !!deleting || savingTrash,
+    !shown || !!editor || !!pending || !!deleting || savingTrash,
     setCards,
     setCategories,
     (id) => {
@@ -124,7 +130,7 @@ export function Library({ messages: m }: { messages: Messages }) {
       });
     },
   );
-  const locked = !!pending || actions.running || savingTrash;
+  const locked = !shown || !!pending || actions.running || savingTrash;
   const { selection, chosen } = actions;
   const favorites = cards.filter((c) => c.favorite).length;
   const counts = new Map<string, number>();

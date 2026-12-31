@@ -3,6 +3,7 @@
 @import "./library/category-tree.css";
 @import "./library/selection.css";
 @import "./library/trash.css";
+@import "./catalog/catalog.css";
 
 @custom-variant dark (&:is(.dark *));
 

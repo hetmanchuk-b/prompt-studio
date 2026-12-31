@@ -6,7 +6,9 @@ import { tagMessages } from "./library/tag-messages.js";
 import { categoryTreeMessages } from "./library/category-tree-messages.js";
 import { selectionMessages } from "./library/selection-messages.js";
 import { trashMessages } from "./library/trash-messages.js";
+import { catalogMessages } from "./catalog/catalog-messages.js";
 export const english = {
+  ...catalogMessages,
   ...trashMessages,
   ...categoryTreeMessages,
   ...selectionMessages,

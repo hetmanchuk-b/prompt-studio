@@ -1,0 +1,75 @@
+@layer components {
+  nav.switch .btn {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    min-height: 28px;
+    padding-block: 3px;
+  }
+  nav.switch .btn[aria-pressed="true"] {
+    background: var(--card);
+    border-color: var(--border);
+    color: var(--accent);
+  }
+  .catalog-panel {
+    display: grid;
+    gap: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+  }
+  .catalog-help {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+  .catalog-package {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .catalog-package dt {
+    margin-top: 6px;
+    color: var(--muted-foreground);
+  }
+  .catalog-package dd {
+    margin-bottom: 4px;
+  }
+  .catalog-example {
+    margin-top: 10px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--background);
+    overflow: auto;
+    font-size: 12px;
+  }
+  .catalog-progress {
+    accent-color: var(--accent);
+    width: 100%;
+    height: 12px;
+  }
+  .catalog-panel,
+  .catalog-panel .label {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .catalog-picker {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    color: var(--muted-foreground);
+  }
+  .catalog-panel input:focus-visible + .catalog-picker {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .catalog-panel input:disabled + .catalog-picker {
+    cursor: default;
+    opacity: 0.55;
+  }
+}

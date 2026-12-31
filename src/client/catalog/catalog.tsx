@@ -1,0 +1,392 @@
+import { useEffect, useRef, useState } from "react";
+import { Download, FileUp } from "lucide-react";
+import {
+  chunkSize,
+  maxFileBytes,
+  packageBytes,
+  packageRevision,
+  packageSource,
+  type ImportRequest,
+  type ImportStatus,
+} from "../../shared/catalog-import.js";
+import type { Messages } from "../messages.js";
+
+const importsPath = "/api/catalog/imports";
+
+async function readStatus(response: Response): Promise<ImportStatus | null> {
+  if (!response.ok) throw new Error();
+  return response.json();
+}
+
+function byteCount(bytes: number) {
+  return bytes.toLocaleString("en-US");
+}
+
+type Operation = "idle" | "starting" | "uploading" | "canceling";
+
+export function Catalog({
+  messages: m,
+  shown,
+}: {
+  messages: Messages;
+  shown: boolean;
+}) {
+  const [status, setStatus] = useState<ImportStatus | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [operation, setOperation] = useState<Operation>("idle");
+  const [error, setError] = useState<keyof Messages>();
+  const [tags, setTags] = useState<File>();
+  const [pairs, setPairs] = useState<File>();
+  const pairsInput = useRef<HTMLInputElement>(null);
+  const upload = useRef<AbortController>(null);
+
+  useEffect(() => {
+    if (!shown || operation !== "idle") return;
+    setChecked(false);
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function check() {
+      try {
+        const next = await readStatus(
+          await fetch(importsPath, { signal: controller.signal }),
+        );
+        if (controller.signal.aborted) return;
+        setStatus(next);
+        if (next) {
+          setTags(undefined);
+          setPairs(undefined);
+        }
+        setChecked(true);
+        setError((old) => (old === "catalogCheckFailed" ? undefined : old));
+        if (next?.kind === "download" && next.state === "transferring")
+          timer = setTimeout(() => void check(), 500);
+      } catch {
+        if (!controller.signal.aborted) {
+          setChecked(false);
+          setError("catalogCheckFailed");
+        }
+      }
+    }
+    void check();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [shown, operation, attempt]);
+
+  async function begin(request: ImportRequest, files?: File[]) {
+    setError(undefined);
+    setOperation("starting");
+    let controller: AbortController | undefined;
+    try {
+      const response = await fetch(importsPath, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+      });
+      if (response.status === 409) {
+        setError("catalogBusy");
+        return;
+      }
+      const started = await readStatus(response);
+      if (!started) throw new Error();
+      setStatus(started);
+      setTags(undefined);
+      setPairs(undefined);
+      if (files && started.state === "transferring") {
+        setOperation("uploading");
+        controller = new AbortController();
+        upload.current = controller;
+        try {
+          for (const [index, file] of files.entries()) {
+            const kind = index === 0 ? "tags" : "pairs";
+            for (let offset = 0; offset < file.size; offset += chunkSize) {
+              const next = await readStatus(
+                await fetch(`${importsPath}/${started.id}/${kind}/${offset}`, {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/octet-stream" },
+                  body: file.slice(offset, offset + chunkSize),
+                  signal: controller.signal,
+                }),
+              );
+              if (controller.signal.aborted) return;
+              if (!next) throw new Error();
+              setStatus(next);
+              if (next.state !== "transferring") return;
+            }
+          }
+        } catch {
+          if (!controller.signal.aborted) setError("catalogTransferError");
+        } finally {
+          if (upload.current === controller) upload.current = null;
+        }
+      }
+    } catch {
+      setError("catalogStartFailed");
+    } finally {
+      // Cancellation owns the operation state until the DELETE completes.
+      if (!controller?.signal.aborted) setOperation("idle");
+    }
+  }
+
+  async function discard() {
+    if (!status) return;
+    setError(undefined);
+    setOperation("canceling");
+    upload.current?.abort();
+    try {
+      const response = await fetch(`${importsPath}/${status.id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error();
+      setStatus(null);
+      setTags(undefined);
+      setPairs(undefined);
+    } catch {
+      setError("catalogCancelFailed");
+    } finally {
+      setOperation("idle");
+    }
+  }
+
+  const invalidSize = [tags, pairs].some(
+    (file) => file && (!file.size || file.size > maxFileBytes),
+  );
+  const unavailable = !checked || operation !== "idle" || !!status;
+  const transferring = status?.state === "transferring";
+  const interrupted =
+    transferring && status.kind === "local" && operation === "idle";
+  const transferError = {
+    transfer: m.catalogTransferError,
+    integrity: m.catalogIntegrityError,
+    header: m.catalogHeaderError,
+    storage: m.catalogStorageError,
+  }[status?.error ?? "transfer"];
+
+  return (
+    <main
+      className="catalog flex-1 overflow-auto p-5 sm:p-7"
+      aria-label={m.catalog}
+    >
+      <div className="mx-auto grid max-w-4xl gap-5">
+        <header>
+          <h2 className="text-xl font-semibold tracking-tight">{m.catalog}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{m.catalogIntro}</p>
+        </header>
+        {status && (
+          <section className="catalog-panel" aria-labelledby="import-status">
+            <h3 id="import-status" className="font-semibold" role="status">
+              {status.state === "staged"
+                ? m.catalogStaged
+                : status.state === "failed"
+                  ? m.catalogFailed
+                  : interrupted
+                    ? m.catalogInterrupted
+                    : m.catalogTransferring}
+            </h3>
+            {transferring && (
+              <>
+                <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
+                  <span>
+                    {status.file === "tags"
+                      ? m.catalogStageTags
+                      : m.catalogStagePairs}
+                  </span>
+                  <span>
+                    {m.catalogProgressValue
+                      .replace("{received}", byteCount(status.received))
+                      .replace("{total}", byteCount(status.total))}
+                  </span>
+                </div>
+                <progress
+                  aria-label={m.catalogProgress}
+                  className="catalog-progress"
+                  value={status.received}
+                  max={status.total || 1}
+                />
+              </>
+            )}
+            {interrupted && (
+              <p className="catalog-help">{m.catalogInterruptedHelp}</p>
+            )}
+            {status.state === "staged" && (
+              <p className="catalog-help">{m.catalogStagedHelp}</p>
+            )}
+            {status.state === "failed" && (
+              <p className="text-sm text-destructive" role="alert">
+                {transferError}
+              </p>
+            )}
+            <button
+              className="btn justify-self-start"
+              disabled={operation === "canceling" || operation === "starting"}
+              onClick={() => void discard()}
+            >
+              {transferring && !interrupted
+                ? m.catalogCancel
+                : m.catalogDiscard}
+            </button>
+          </section>
+        )}
+        {!checked && !error && (
+          <p className="catalog-help" role="status">
+            {m.catalogLoading}
+          </p>
+        )}
+        {operation === "starting" && (
+          <p className="catalog-help" role="status">
+            {m.catalogStarting}
+          </p>
+        )}
+        {operation === "canceling" && (
+          <p className="catalog-help" role="status">
+            {m.catalogCanceling}
+          </p>
+        )}
+        {error && (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-destructive" role="alert">
+              {m[error]}
+            </p>
+            {error === "catalogCheckFailed" && (
+              <button
+                className="btn"
+                onClick={() => {
+                  setError(undefined);
+                  setAttempt((old) => old + 1);
+                }}
+              >
+                {m.retry}
+              </button>
+            )}
+          </div>
+        )}
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <section
+            className="catalog-panel"
+            aria-labelledby="catalog-package-heading"
+          >
+            <h3 className="font-semibold" id="catalog-package-heading">
+              {m.catalogPackage}
+            </h3>
+            <p className="catalog-help">{m.catalogPackageHelp}</p>
+            <dl className="catalog-package">
+              <dt>{m.catalogSource}</dt>
+              <dd>Hugging Face · {packageSource}</dd>
+              <dt>{m.catalogRevision}</dt>
+              <dd>
+                <code>{packageRevision}</code>
+              </dd>
+              <dt>{m.catalogSize}</dt>
+              <dd>
+                {m.catalogSizeValue
+                  .replace("{mb}", (packageBytes / 1e6).toFixed(1))
+                  .replace("{bytes}", byteCount(packageBytes))}
+              </dd>
+            </dl>
+            <button
+              className="btn primary justify-self-start"
+              disabled={unavailable}
+              onClick={() => void begin({ kind: "download" })}
+            >
+              <Download size={16} aria-hidden="true" />
+              {m.catalogDownload}
+            </button>
+          </section>
+          <section
+            className="catalog-panel"
+            aria-labelledby="catalog-local-heading"
+          >
+            <h3 className="font-semibold" id="catalog-local-heading">
+              {m.catalogLocal}
+            </h3>
+            <p className="catalog-help">{m.catalogLocalHelp}</p>
+            {!status && (
+              <>
+                <label className="label">
+                  {m.catalogTagsFile}
+                  <input
+                    className="sr-only"
+                    type="file"
+                    accept=".csv,text/csv"
+                    disabled={unavailable}
+                    onChange={(e) => setTags(e.currentTarget.files?.[0])}
+                  />
+                  <span className="catalog-picker" aria-hidden="true">
+                    <span className="btn shrink-0">{m.catalogChoose}</span>
+                    <span className="truncate">
+                      {tags?.name ?? m.catalogEmptyFile}
+                    </span>
+                  </span>
+                </label>
+                <label className="label">
+                  {m.catalogPairsFile}
+                  <input
+                    className="sr-only"
+                    type="file"
+                    ref={pairsInput}
+                    accept=".csv,text/csv"
+                    disabled={unavailable}
+                    onChange={(e) => setPairs(e.currentTarget.files?.[0])}
+                  />
+                  <span className="catalog-picker" aria-hidden="true">
+                    <span className="btn shrink-0">{m.catalogChoose}</span>
+                    <span className="truncate">
+                      {pairs?.name ?? m.catalogEmptyFile}
+                    </span>
+                  </span>
+                </label>
+                {pairs && (
+                  <button
+                    className="btn justify-self-start"
+                    disabled={unavailable}
+                    onClick={() => {
+                      if (pairsInput.current) pairsInput.current.value = "";
+                      setPairs(undefined);
+                    }}
+                  >
+                    {m.catalogRemovePairs}
+                  </button>
+                )}
+                {invalidSize && (
+                  <p className="text-sm text-destructive" role="alert">
+                    {m.catalogFileSizeError}
+                  </p>
+                )}
+              </>
+            )}
+            <details>
+              <summary className="cursor-pointer text-sm text-muted-foreground">
+                {m.catalogExample}
+              </summary>
+              <pre className="catalog-example">
+                {
+                  'tag,category,count,alias\nblue_stone,0,120,"azure stone"\nred_stone,0,80,\n\ntag_a,tag_b,count\nblue_stone,red_stone,12'
+                }
+              </pre>
+            </details>
+            <button
+              className="btn justify-self-start"
+              disabled={unavailable || !tags || invalidSize}
+              onClick={() => {
+                if (tags)
+                  void begin(
+                    {
+                      kind: "local",
+                      tags: tags.size,
+                      ...(pairs ? { pairs: pairs.size } : {}),
+                    },
+                    pairs ? [tags, pairs] : [tags],
+                  );
+              }}
+            >
+              <FileUp size={16} aria-hidden="true" />
+              {m.catalogImport}
+            </button>
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}
