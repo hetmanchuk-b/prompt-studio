@@ -27,6 +27,16 @@ Stage 1 uses Manage behavior. Reserve Browse for future click-to-insert behavior
 - Drag to move or reorder categories and cards. Ctrl+Drag adds a card to another category without moving it or changing its primary category. Provide keyboard-accessible alternatives for drag and wheel operations.
 - Support single and multiple selection. Bulk card actions include move, add to category, favorite or unfavorite, duplicate and move to Trash. Keep focus, selection and disabled states distinguishable without relying on color alone.
 
+Keep selection scoped to visible results. Clear it when switching views or changing filters. Right-click preserves a selected group or selects the clicked card. Use F2 to open editing with the name selected. Restrict manual card ordering to an unfiltered direct category. Drop on a card to insert before or after it. Provide earlier and later buttons. Drop a category between siblings to reorder or onto a category to nest it. Alt+Up/Down changes sibling order and editing the parent moves a branch.
+
+`POST /api/cards/bulk` accepts distinct nonempty `ids` in view order and one action. Commit the entire request or roll it back. Return affected cards in request order, new cards for duplication or all direct members in the new order for reordering.
+
+- `move` replaces the current category (`sourceId`) with `categoryId` while preserving other memberships. From virtual views replace each card's primary category. In combined views use the current membership where present, otherwise the first membership in the displayed branch. Send aligned `sourceIds` for mixed sources. Merge an existing destination without changing an unrelated primary.
+- `add` appends `categoryId` without duplicating memberships. It becomes primary only for an uncategorized card.
+- `favorite` sets the supplied boolean `favorite`.
+- `duplicate` appends the localized `suffix` to each title and creates independent copies including aliases, favorite status, memberships and preview bytes. Reuse shared tag IDs.
+- `reorder` inserts the ordered selection at zero-based `position` in `categoryId` after removing those cards. Preserve other categories' orders.
+
 ## Recovery
 
 Distinguish removing a membership from trashing the card everywhere. When deleting a category, offer to move its contents to the parent, move the branch and its contents to Trash, or cancel. At the root, promote child categories to the root and keep cards without remaining memberships in Uncategorized.

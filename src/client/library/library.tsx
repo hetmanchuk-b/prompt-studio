@@ -5,8 +5,6 @@ import {
   Tags,
   Search,
   X,
-  ChevronDown,
-  ChevronRight,
   LayoutGrid,
   List,
   Inbox,
@@ -15,14 +13,15 @@ import {
   PanelLeft,
   Pencil,
   Plus,
-  FolderPlus,
 } from "lucide-react";
 import type { Card, NewCard } from "../../shared/card.js";
 import type { Category, NewCategory } from "../../shared/category.js";
 import type { Messages } from "../messages.js";
-import { preorder } from "../../domain/categories.js";
-import { categoryChoices, filterCards, visibleRows } from "./tree.js";
-import { CategoryForm, CategoryIcon } from "./category-form.js";
+import { CategoryTree } from "./category-tree.js";
+import { SelectionActions } from "./selection-actions.js";
+import { placeCategory, useActions } from "./use-actions.js";
+import { categoryChoices, filterCards } from "./tree.js";
+import { CategoryForm } from "./category-form.js";
 import { CardForm } from "./card-form.js";
 import { CardTile } from "./card-tile.js";
 import { EditorDialog } from "./dialog.js";
@@ -62,7 +61,7 @@ export function Library({ messages: m }: { messages: Messages }) {
   const [showTree, setShowTree] = useState(true);
   const [include, setInclude] = useState(false);
   const [list, setList] = useState(false);
-  const [selected, setSelected] = useState("");
+
   const [editor, setEditor] = useState<Editor>();
   const [busy, setBusy] = useState(false);
 
@@ -98,6 +97,25 @@ export function Library({ messages: m }: { messages: Messages }) {
     query,
   );
   const searching = Boolean(query.trim());
+  const actions = useActions(
+    visible,
+    categories,
+    current,
+    !searching && !include && !!current,
+    list,
+    !!editor || !!pending,
+    setCards,
+    setCategories,
+    (id) => {
+      setCollapsed((old) => {
+        const next = new Set(old);
+        next.delete(id);
+        return next;
+      });
+    },
+  );
+  const locked = !!pending || actions.running;
+  const { selection, chosen } = actions;
   const favorites = cards.filter((c) => c.favorite).length;
   const counts = new Map<string, number>();
   for (const card of cards)
@@ -106,10 +124,14 @@ export function Library({ messages: m }: { messages: Messages }) {
       : ["uncategorized"])
       counts.set(id, (counts.get(id) ?? 0) + 1);
 
+  function changeQuery(next: string) {
+    setQuery(next);
+    selection.replace();
+  }
   function choose(id: string) {
     setActive(id);
     setInclude(false);
-    setSelected("");
+    selection.replace();
   }
   function toggle(id: string) {
     const next = new Set(collapsed);
@@ -136,21 +158,7 @@ export function Library({ messages: m }: { messages: Messages }) {
           "/api/categories" + suffix,
           options,
         );
-        const old = byId.get(saved.id);
-        const siblings = categories
-          .filter((c) => c.id !== id)
-          .map((c) =>
-            old &&
-            old.parentId !== saved.parentId &&
-            c.parentId === old.parentId &&
-            c.position > old.position
-              ? { ...c, position: c.position - 1 }
-              : c,
-          );
-        const updated = [...siblings, saved].sort(
-          (a, b) => a.position - b.position,
-        );
-        setCategories(preorder(updated));
+        setCategories((old) => placeCategory(old, saved));
         const expanded = new Set(collapsed);
         let parent = saved.parentId;
         while (parent) {
@@ -165,11 +173,14 @@ export function Library({ messages: m }: { messages: Messages }) {
           id ? old.map((c) => (c.id === id ? saved : c)) : [...old, saved],
         );
         setTags((old) => includeTags(old, saved));
-        if (!searchCards([saved], searchIndex([saved], tags), query).length)
+        if (
+          searching &&
+          !searchCards([saved], searchIndex([saved], tags), query).length
+        )
           setQuery("");
         if (!filterCards([saved], categories, active, include).length)
           choose(saved.categoryIds[0] ?? "uncategorized");
-        setSelected(saved.id);
+        selection.replace([saved.id]);
       }
       setEditor(undefined);
     } finally {
@@ -199,13 +210,20 @@ export function Library({ messages: m }: { messages: Messages }) {
               },
         ),
       );
-      if (active === "favorites" && !saved.favorite && selected === saved.id)
-        setSelected("");
+      if (
+        active === "favorites" &&
+        !saved.favorite &&
+        selection.ids.has(saved.id)
+      )
+        selection.replace();
     } catch {
       setFavoriteFailed(true);
     } finally {
       setPending("");
     }
+  }
+  function editCard(card: Card) {
+    if (!locked) setEditor({ kind: "card", card });
   }
   const newCard = () => setEditor({ kind: "card" });
   const newCategory = () => setEditor({ kind: "category" });
@@ -257,7 +275,17 @@ export function Library({ messages: m }: { messages: Messages }) {
       </main>
     );
   return (
-    <main className="library" aria-label={m.workspace}>
+    <main
+      className="library"
+      aria-label={m.workspace}
+      aria-busy={actions.running}
+      onClickCapture={(event) => {
+        if (actions.running) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}
+    >
       {showTree && (
         <aside className="sidebar" aria-label={m.library}>
           <h2 className="section-title">{m.library}</h2>
@@ -281,69 +309,24 @@ export function Library({ messages: m }: { messages: Messages }) {
             <Tags size={17} />
             {m.manageTags}
           </button>
-          <div className="category-heading">
-            <h2 className="section-title">{m.categories}</h2>
-            {categories.length > 0 && (
-              <button
-                className="icon-btn"
-                aria-label={m.newCategory}
-                title={m.newCategory}
-                onClick={newCategory}
-              >
-                <Plus size={17} />
-              </button>
-            )}
-          </div>
-          {!categories.length && (
-            <button className="add-category" onClick={newCategory}>
-              <FolderPlus size={16} />
-              {m.newCategory}
-            </button>
-          )}
-          {visibleRows(categories, collapsed).map(
-            ({ category: c, depth, hasChildren }) => {
-              const action = (
-                collapsed.has(c.id) ? m.expandItem : m.collapseItem
-              ).replace("{title}", () => c.name);
-              return (
-                <div
-                  className="branch"
-                  key={c.id}
-                  style={{ paddingLeft: Math.min(depth * 15, 105) }}
-                  data-active={active === c.id}
-                >
-                  {hasChildren ? (
-                    <button
-                      className="branch-toggle"
-                      title={action}
-                      aria-label={action}
-                      aria-expanded={!collapsed.has(c.id)}
-                      onClick={() => toggle(c.id)}
-                    >
-                      {collapsed.has(c.id) ? (
-                        <ChevronRight size={14} />
-                      ) : (
-                        <ChevronDown size={14} />
-                      )}
-                    </button>
-                  ) : (
-                    <span className="branch-toggle" />
-                  )}
-                  <button
-                    className="nav-row"
-                    title={c.name}
-                    aria-label={c.name}
-                    aria-current={active === c.id}
-                    onClick={() => choose(c.id)}
-                  >
-                    <CategoryIcon category={c} />
-                    <span className="truncate">{c.name}</span>
-                    <small>{counts.get(c.id) ?? 0}</small>
-                  </button>
-                </div>
-              );
-            },
-          )}
+          <CategoryTree
+            {...{
+              categories,
+              active,
+              collapsed,
+              counts,
+              m,
+              newCategory,
+              choose,
+              toggle,
+            }}
+            move={actions.move}
+            dropCards={actions.dropCards}
+            busy={locked}
+            edit={(category) => {
+              if (!locked) setEditor({ kind: "category", category });
+            }}
+          />
         </aside>
       )}
       <section className="collection" aria-label={title}>
@@ -380,18 +363,17 @@ export function Library({ messages: m }: { messages: Messages }) {
               placeholder={m.searchCards}
               value={query}
               onChange={(e) => {
-                setQuery(e.target.value);
-                setSelected("");
+                changeQuery(e.target.value);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Escape") setQuery("");
+                if (e.key === "Escape") changeQuery("");
               }}
             />
             {query && (
               <button
                 aria-label={m.clearSearch}
                 className="icon-btn absolute right-1"
-                onClick={() => setQuery("")}
+                onClick={() => changeQuery("")}
               >
                 <X size={15} />
               </button>
@@ -431,10 +413,21 @@ export function Library({ messages: m }: { messages: Messages }) {
               <input
                 type="checkbox"
                 checked={include}
-                onChange={(e) => setInclude(e.target.checked)}
+                onChange={(e) => {
+                  setInclude(e.target.checked);
+                  selection.replace();
+                }}
               />
               {m.descendants}
             </label>
+          </div>
+        )}
+        {actions.failed && (
+          <div role="alert" className="form-error flex items-center gap-3">
+            {m.actionError}
+            <button className="btn" onClick={actions.dismiss}>
+              {m.dismissAction}
+            </button>
           </div>
         )}
         {favoriteFailed && (
@@ -448,7 +441,7 @@ export function Library({ messages: m }: { messages: Messages }) {
             <h3>{emptyText[0]}</h3>
             <p>{emptyText[1]}</p>
             {searching ? (
-              <button className="btn" onClick={() => setQuery("")}>
+              <button className="btn" onClick={() => changeQuery("")}>
                 {m.clearSearch}
               </button>
             ) : (
@@ -466,14 +459,41 @@ export function Library({ messages: m }: { messages: Messages }) {
                 m={m}
                 card={card}
                 category={byId.get(card.categoryIds[0] ?? "")}
-                selected={selected === card.id}
-                pending={!!pending}
+                selected={selection.ids.has(card.id)}
+                interaction={actions.tile(card.id)}
+                pending={locked}
                 toggleFavorite={() => void toggleFavorite(card)}
-                select={() => setSelected(card.id)}
-                edit={() => setEditor({ kind: "card", card })}
+                select={(event) => selection.click(card.id, event)}
+                edit={() => editCard(card)}
               />
             ))}
           </div>
+        )}
+        {!!chosen.length && (
+          <SelectionActions
+            m={m}
+            selected={selection.selected}
+            categories={categories}
+            source={current?.id}
+            menu={selection.menu}
+            closeMenu={() => selection.setMenu(undefined)}
+            clear={() => selection.replace()}
+            busy={locked}
+            edit={editCard}
+            duplicate={() =>
+              actions.run({
+                ids: chosen,
+                action: "duplicate",
+                suffix: m.duplicateSuffix,
+              })
+            }
+            favorite={(favorite) =>
+              actions.run({ ids: chosen, action: "favorite", favorite })
+            }
+            transfer={actions.transfer}
+            earlier={actions.earlier}
+            later={actions.later}
+          />
         )}
       </section>
       {editor && (

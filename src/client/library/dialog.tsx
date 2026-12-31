@@ -20,7 +20,9 @@ export function EditorDialog({
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    dialog.querySelector("input")?.focus();
+    const input = dialog.querySelector("input");
+    input?.focus();
+    if (input?.type === "text") input.select();
     return () => dialog.close();
   }, []);
   return (

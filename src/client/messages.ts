@@ -3,7 +3,11 @@ import { cardMessages } from "./library/card-messages.js";
 import { libraryMessages } from "./library/library-messages.js";
 
 import { tagMessages } from "./library/tag-messages.js";
+import { categoryTreeMessages } from "./library/category-tree-messages.js";
+import { selectionMessages } from "./library/selection-messages.js";
 export const english = {
+  ...categoryTreeMessages,
+  ...selectionMessages,
   ...tagMessages,
   ...libraryMessages,
   ...cardMessages,

@@ -1,0 +1,13 @@
+@layer components {
+  .branch[data-drop-intent="before"] {
+    box-shadow: 0 -2px 0 var(--accent);
+  }
+  .branch[data-drop-intent="after"] {
+    box-shadow: 0 2px 0 var(--accent);
+  }
+  .branch:is([data-drop-intent="inside"], [data-drop-intent="cards"]),
+  .category-heading[data-drop-intent="inside"] {
+    outline: 2px dashed var(--accent);
+    outline-offset: -2px;
+  }
+}

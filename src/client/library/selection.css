@@ -1,0 +1,101 @@
+@layer components {
+  .selection-bar,
+  .selection-menu {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--foreground);
+    border-radius: 12px;
+    box-shadow: 0 6px 26px #0002;
+    padding: 9px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .selection-bar {
+    position: sticky;
+    bottom: 12px;
+    align-self: center;
+    margin: auto 14px 12px;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    flex: none;
+  }
+  .selection-bar strong,
+  .selection-menu strong {
+    padding: 6px 10px;
+  }
+  .selection-menu[open] {
+    position: fixed;
+    margin: 0;
+    display: grid;
+    max-height: 95dvh;
+    min-width: 195px;
+  }
+  .selection-menu::backdrop {
+    background: transparent;
+  }
+  .selection-menu :is(.btn, .icon-btn) {
+    border: 0;
+    justify-content: flex-start;
+    width: 100%;
+    padding: 6px 10px;
+  }
+  .selection-menu .icon-btn::after {
+    content: attr(aria-label);
+  }
+  .tile-select[draggable="true"] {
+    user-select: none;
+  }
+  .tile[data-selected="true"] .tile-name {
+    font-weight: 700;
+  }
+  .selection-check {
+    position: absolute;
+    bottom: 13px;
+    right: 12px;
+    color: var(--accent);
+    pointer-events: none;
+  }
+  .tiles:not(.as-list) .tile[data-selected="true"] .tile-summary {
+    padding-right: 22px;
+  }
+  .as-list .selection-check {
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    right: 81px;
+  }
+  .as-list .tile-select {
+    padding-right: 106px;
+  }
+  .tile:has([data-insert])::before {
+    content: "";
+    position: absolute;
+    background: var(--accent);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+  .tiles:not(.as-list) .tile:has([data-insert])::before {
+    width: 3px;
+    top: 0;
+    bottom: 0;
+    left: -9px;
+  }
+  .tiles:not(.as-list) .tile:has([data-insert="after"])::before {
+    left: auto;
+    right: -9px;
+  }
+  .as-list .tile:has([data-insert])::before {
+    height: 3px;
+    left: 0;
+    right: 0;
+    top: -5px;
+  }
+  .as-list .tile:has([data-insert="after"])::before {
+    top: auto;
+    bottom: -5px;
+  }
+}

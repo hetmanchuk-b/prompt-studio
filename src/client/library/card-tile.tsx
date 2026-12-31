@@ -1,5 +1,5 @@
-import { Layers, Pencil, Star, Type } from "lucide-react";
-import { useState } from "react";
+import { CheckCircle2, Layers, Pencil, Star, Type } from "lucide-react";
+import { useState, type MouseEvent, type ButtonHTMLAttributes } from "react";
 import { previewUrl } from "../../shared/preview.js";
 import type { Card } from "../../shared/card.js";
 import type { Category } from "../../shared/category.js";
@@ -12,6 +12,7 @@ export function CardTile({
   m,
   selected,
   select,
+  interaction,
   toggleFavorite,
   pending,
   edit,
@@ -20,7 +21,8 @@ export function CardTile({
   category?: Category;
   m: Messages;
   selected: boolean;
-  select: () => void;
+  interaction: ButtonHTMLAttributes<HTMLButtonElement>;
+  select: (event: MouseEvent<HTMLButtonElement>) => void;
   toggleFavorite: () => void;
   pending: boolean;
   edit: () => void;
@@ -42,6 +44,7 @@ export function CardTile({
   return (
     <article className="tile" data-selected={selected}>
       <button
+        {...interaction}
         className="tile-select"
         aria-label={card.title}
         aria-pressed={selected}
@@ -56,6 +59,7 @@ export function CardTile({
       >
         {id && id !== failed ? (
           <img
+            draggable={false}
             className="tile-image"
             loading="lazy"
             alt=""
@@ -90,6 +94,13 @@ export function CardTile({
         </span>
         <span className="tile-summary">{summary}</span>
       </button>
+      {selected && (
+        <CheckCircle2
+          size={16}
+          className="selection-check"
+          aria-hidden="true"
+        />
+      )}
       <button
         className="icon-btn tile-star"
         title={starLabel}

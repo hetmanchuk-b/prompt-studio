@@ -14,6 +14,15 @@ Search the current view by title, prompt, tag, alias or description. Combine wor
 
 Enter **Card aliases** in the editor to name a single preset in other ways. Open **Manage tags** to add aliases shared by every card using a tag. Link two saved tags as **Related** or **Incompatible**. You can remove the link from either tag. Links leave prompt content unchanged.
 
+## Select and organize cards
+
+Click a card to select it. Ctrl+Click toggles individual cards, Shift+Click selects a range, Ctrl+A selects visible cards and Escape clears the selection. Use the action bar or right-click a selection to move, add to a category, duplicate or change favorites. Double-click to edit or press F2 to rename.
+
+- Drag cards to a category to replace their current membership. From All Cards, Favorites or Recent, this replaces the primary category. With subcategories included, cards outside the direct category move from their first membership in that branch. Other memberships stay intact.
+- Hold Ctrl while dropping to add a membership. **Duplicate** creates independent cards and previews with the same shared tags.
+- Open a category without search or subcategories to reorder cards by dragging or using **Move earlier** and **Move later**. Each category keeps its own order.
+- Drop a category on the middle of another to nest it, near an edge to reorder it or on the Categories heading to move it to the root. Use Alt+Up/Down to reorder siblings or F2 to edit the parent.
+
 ## Run on Windows
 
 1. Install Node.js 24.24.0 with npm. Double-click **Install Prompt Studio.bat** while online. It runs pnpm 11.25.0 through npm, installs locked packages and builds the application. Repeat after updating the source.

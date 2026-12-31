@@ -1,5 +1,7 @@
 @import "tailwindcss" source("./");
 @import "./library/library.css";
+@import "./library/category-tree.css";
+@import "./library/selection.css";
 
 @custom-variant dark (&:is(.dark *));
 
