@@ -1,10 +1,12 @@
 # Handoff
 
-[Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Increment 1.1 is local. Category management is available through the API. The library UI belongs to 1.3.
+[Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Increment 1.1 published as `a9d3b22`. Increment 1.2 is local. Categories and [cards](docs/specs/01-cards.md) are available through the API. The library UI belongs to 1.3.
 
 - S1-1 passed. A disposable Stage 0 profile retained its theme and original migration history across two upgrades. A second profile stayed empty.
 - S1-2 passed. Nested ordering, moves, metadata and IDs survived restart. Invalid moves and a simulated write failure left both sibling groups intact. An iterative traversal handled 15,000 levels.
-- Windows launcher checks passed with the compiled category API. A foreign origin could not create a category. A local category survived restart without appearing in launcher output or the checkout.
+- S1-3 passed. Single tags, literal text and 36 tag occurrences interleaved with multiline text survived restart. A failed membership change rolled back card edits, new tags and category order.
+- S1-4 passed. Weight inheritance, explicit overrides, reset and decimal steps preserved shared tag identity and independent card values.
+- Windows launcher checks passed with the compiled library API. A foreign origin could not create a category. A category and card survived restart without appearing in launcher output or the checkout.
 
 [Stage 0](docs/specs/00-foundation.md) · Windows x64. Published 0.1 (`0ce82b8`), 0.2 (`2c0e948`) and 0.3 (`a7c24c0`) on main.
 
@@ -20,4 +22,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: review 1.1 before publication and confirm 1.2 (cards and weights) before implementation.
+Next action: review 1.2 before publication and confirm 1.3 (two-pane library interface) before implementation.

@@ -12,6 +12,15 @@ The card editor supports adding, editing, removing and reordering individual ele
 
 Optional card fields include description, private notes, aliases, favorite status, one preview and a default weight. Generate a stable ID and creation and modification timestamps. See [management](01-management.md) for memberships and order.
 
+## Local API
+
+`POST /api/cards` creates a card (201). `GET /api/cards` lists cards. `GET` and `PATCH /api/cards/:id` read and edit one card (200). Writes return the saved card. A patch leaves omitted fields intact and replaces each supplied array in full. Reject invalid input with 400 and missing references with 404. Roll back all changes on failure, including new tags.
+
+- Require a trimmed `title` and ordered `parts`. Allow nullable `description`, `notes` and `defaultWeight`. Generate `id`, `createdAt` and `updatedAt`.
+- A text part has `kind: "text"` and verbatim `text`. A tag part has `kind: "tag"` and either a `tagId` or a `name`. Reuse an exact, case-sensitive name after trimming. If both are supplied they must agree. Reject malformed Unicode and NUL characters.
+- Return the tag ID, name, nullable `weight` and computed `effectiveWeight`. Only finite numbers are valid weights. Use null to reset a default or override.
+- Optional `categoryIds` lists distinct memberships, primary first. An empty array means Uncategorized. Preserve the order of existing cards in each category and append new memberships.
+
 ## Weights
 
 Use 1.00 when no card default is set. Each tag occurrence inherits the card default unless explicitly overridden. An explicit 1.00 still overrides a different default. Resetting an override restores inheritance. Literal text stays unchanged.

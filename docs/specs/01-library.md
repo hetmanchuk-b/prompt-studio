@@ -1,6 +1,6 @@
 # Stage 1 · Library
 
-Design approved. Increment 1.1 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
+Design approved. Increments 1.1 and 1.2 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
 
 Build a personal library that starts empty. A single card model supports one tag, arbitrary text or a full preset combining dozens of tags with free text. The owner can organize, find, preview, edit and recover cards offline.
 
@@ -22,6 +22,8 @@ Generate a stable ID. Trim the required name. Allow nullable description, local 
 - S1-2: Create a nested tree, rename, reorder and reparent a branch. Restart and verify IDs, metadata and order. Reject blank names, NUL or malformed Unicode in names or descriptions, missing parents and moves into self or descendants without changing the tree.
 
 ### 1.2 · Cards and weights · LIB-2
+
+Use the [card API](01-cards.md#local-api) for persistence and weights. The editor controls arrive in 1.3, previews in 1.4 and aliases, favorites and relations in 1.5.
 
 - S1-3: Save and reopen a single tag, a text-only card and a preset with 36 tag occurrences, repeated tags and interleaved multiline text. Compare order, exact text, references and overrides after restart. Reject blank titles or empty prompt values without partial writes.
 - S1-4: Share a tag across two cards. Change one occurrence's weight, then change and reset the card default. Verify inheritance, explicit overrides and the untouched second card.

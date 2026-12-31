@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import type { Theme } from "../shared/theme.js";
 import { databasePath, type ProfileEnvironment } from "./profile-path.js";
 import { categoryStore } from "./categories.js";
+import { cardStore } from "./cards.js";
 
 const migrationsFolder = fileURLToPath(
   new URL("../../migrations/", import.meta.url),
@@ -37,6 +38,7 @@ export function openProfile(env: ProfileEnvironment) {
       throw new Error("Missing local key.");
     return {
       categories: categoryStore(db),
+      cards: cardStore(db),
       // Bind the proof to the directory as well, so a copied profile is distinct.
       proveInstance: (challenge: string) =>
         createHmac("sha256", identity.secret)

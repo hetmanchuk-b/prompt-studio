@@ -1,0 +1,179 @@
+import type Database from "better-sqlite3";
+import { randomUUID } from "node:crypto";
+import { toUSVString } from "node:util";
+import { effectiveWeight } from "../domain/weights.js";
+import type { Card, CardPatch, NewCard, PartInput } from "../shared/card.js";
+
+export class CardError extends Error {
+  constructor(
+    readonly statusCode: 400 | 404,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function checkText(text: string | null) {
+  if (text !== null && (text.includes("\0") || toUSVString(text) !== text))
+    throw new CardError(400, "Invalid card text.");
+}
+
+function checkWeight(weight: number | null) {
+  if (weight !== null && !Number.isFinite(weight))
+    throw new CardError(400, "Invalid weight.");
+}
+
+type Header = Omit<Card, "parts" | "categoryIds">;
+type PartRow =
+  | { literal: string; tagId: null }
+  | { literal: null; tagId: string; name: string; weight: number | null };
+
+export function cardStore(db: Database.Database) {
+  const header = db.prepare<[string], Header>(`
+    SELECT id,title,description,notes,default_weight AS defaultWeight,
+      created_at AS createdAt,updated_at AS updatedAt FROM cards WHERE id = ?`);
+  const parts = db.prepare<[string], PartRow>(`
+    SELECT p.literal,p.tag_id AS tagId,t.name,p.weight
+    FROM card_parts p LEFT JOIN tags t ON p.tag_id = t.id
+    WHERE p.card_id = ? ORDER BY p.position`);
+  const memberships = db
+    .prepare<[string], string>(
+      "SELECT category_id FROM card_categories WHERE card_id = ? ORDER BY membership_order",
+    )
+    .pluck();
+
+  function read(id: string): Card {
+    checkText(id);
+    const row = header.get(id);
+    if (!row) throw new CardError(404, "Card not found.");
+    return {
+      ...row,
+      categoryIds: memberships.all(id),
+      parts: parts.all(id).map((part) =>
+        part.tagId === null
+          ? { kind: "text", text: part.literal }
+          : {
+              kind: "tag",
+              tagId: part.tagId,
+              name: part.name,
+              weight: part.weight,
+              effectiveWeight: effectiveWeight(part.weight, row.defaultWeight),
+            },
+      ),
+    };
+  }
+
+  const byId = db
+    .prepare<[string], string>("SELECT name FROM tags WHERE id = ?")
+    .pluck();
+  const byName = db
+    .prepare<[string], string>("SELECT id FROM tags WHERE name = ?")
+    .pluck();
+  const insertTag = db.prepare("INSERT INTO tags (id,name) VALUES (?,?)");
+  const clearParts = db.prepare("DELETE FROM card_parts WHERE card_id = ?");
+  const insertPart = db.prepare(
+    "INSERT INTO card_parts (card_id,position,tag_id,literal,weight) VALUES (?,?,?,?,?)",
+  );
+
+  function resolveTag(part: Extract<PartInput, { kind: "tag" }>) {
+    const name = part.name?.trim();
+    if (name !== undefined) checkText(name);
+    if (part.tagId !== undefined) {
+      checkText(part.tagId);
+      const actual = byId.get(part.tagId);
+      if (!actual) throw new CardError(404, "Tag not found.");
+      if (name !== undefined && actual !== name)
+        throw new CardError(400, "Tag ID and name disagree.");
+      return part.tagId;
+    }
+    if (!name) throw new CardError(400, "Enter a tag name.");
+    const existing = byName.get(name);
+    if (existing) return existing;
+    const id = randomUUID();
+    insertTag.run(id, name);
+    return id;
+  }
+
+  function replaceParts(id: string, items: PartInput[]) {
+    if (!items.some((part) => part.kind === "tag" || part.text.trim()))
+      throw new CardError(400, "Enter a prompt value.");
+    clearParts.run(id);
+    items.forEach((part, index) => {
+      if (part.kind === "text") {
+        checkText(part.text);
+        insertPart.run(id, index, null, part.text, null);
+      } else {
+        const weight = part.weight ?? null;
+        checkWeight(weight);
+        insertPart.run(id, index, resolveTag(part), null, weight);
+      }
+    });
+  }
+
+  const hasCategory = db.prepare("SELECT 1 FROM categories WHERE id = ?");
+  const detach = db.prepare(
+    "DELETE FROM card_categories WHERE card_id = ? AND category_id = ?",
+  );
+  const attach = db.prepare(`
+    INSERT INTO card_categories (card_id,category_id,membership_order,position)
+    VALUES (@id,@categoryId,@ordinal,
+      (SELECT COALESCE(MAX(position)+1,0) FROM card_categories WHERE category_id = @categoryId))
+    ON CONFLICT(card_id,category_id) DO UPDATE SET membership_order = excluded.membership_order`);
+
+  function setCategories(id: string, ids: string[]) {
+    ids.forEach(checkText);
+    const keep = new Set(ids);
+    for (const previous of memberships.all(id)) {
+      if (!keep.has(previous)) detach.run(id, previous);
+    }
+    ids.forEach((categoryId, ordinal) => {
+      if (!hasCategory.get(categoryId))
+        throw new CardError(404, "Category not found.");
+      attach.run({ id, categoryId, ordinal });
+    });
+  }
+
+  const save = db.prepare(`
+    INSERT INTO cards (id,title,description,notes,default_weight,created_at,updated_at)
+    VALUES (@id,@title,@description,@notes,@defaultWeight,@createdAt,@updatedAt)
+    ON CONFLICT(id) DO UPDATE SET title=excluded.title, description=excluded.description,
+      notes=excluded.notes, default_weight=excluded.default_weight, updated_at=excluded.updated_at`);
+
+  const write = db.transaction((id: string | null, patch: CardPatch) => {
+    checkText(id);
+    const current = id === null ? undefined : header.get(id);
+    if (id !== null && !current) throw new CardError(404, "Card not found.");
+    const now = new Date().toISOString();
+    const { parts, categoryIds, ...fields } = patch;
+    const row: Header = {
+      title: "",
+      description: null,
+      notes: null,
+      defaultWeight: null,
+      ...current,
+      ...fields,
+      id: id ?? randomUUID(),
+      createdAt: current?.createdAt ?? now,
+      updatedAt: now,
+    };
+    row.title = row.title.trim();
+    if (!row.title) throw new CardError(400, "Enter a card title.");
+    checkText(row.title);
+    checkText(row.description);
+    checkText(row.notes);
+    checkWeight(row.defaultWeight);
+    save.run(row);
+    if (parts) replaceParts(row.id, parts);
+    if (categoryIds) setCategories(row.id, categoryIds);
+    return read(row.id);
+  });
+  const ids = db
+    .prepare<[], string>("SELECT id FROM cards ORDER BY created_at,id")
+    .pluck();
+  return {
+    get: db.transaction(read).deferred,
+    list: db.transaction(() => ids.all().map(read)).deferred,
+    create: (input: NewCard) => write.immediate(null, input),
+    update: (id: string, patch: CardPatch) => write.immediate(id, patch),
+  };
+}

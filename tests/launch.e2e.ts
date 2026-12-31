@@ -19,6 +19,7 @@ import { chromium, type Browser } from "@playwright/test";
 
 const root = process.cwd();
 const categoryName = "Synthetic launch category";
+const literal = "Synthetic card fixture,\n  [preserve this]";
 const children = new Set<ChildProcessWithoutNullStreams>();
 
 function snapshot(base = root) {
@@ -121,6 +122,10 @@ function launch(directory: string, port: number, profile: string) {
     }
     assert(!output.includes(profile), "Launcher disclosed a profile path");
     assert(!output.includes(categoryName), "Launcher disclosed a category");
+    assert(
+      !output.includes("Synthetic card fixture"),
+      "Launcher disclosed prompt content",
+    );
     assert.doesNotMatch(output, /"theme"|\b(light|dark|system)\b/i);
     return { code, output };
   }
@@ -196,7 +201,25 @@ async function main() {
     );
     const created = await createCategory(new URL(categories).origin);
     assert.equal(created.status, 201);
-    const category = await created.json();
+    const category = (await created.json()) as { id: string };
+    const cards = `http://127.0.0.1:${port}/api/cards`;
+    const cardResponse = await fetch(cards, {
+      method: "POST",
+      headers: {
+        origin: new URL(cards).origin,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        title: "Synthetic preset",
+        categoryIds: [category.id],
+        parts: [
+          { kind: "text", text: literal },
+          { kind: "tag", name: "fog" },
+        ],
+      }),
+    });
+    assert.equal(cardResponse.status, 201);
+    const card = await cardResponse.json();
     assert((await status(port, { host: "unexpected.example" })) >= 400);
     assert(
       (await status(port, { origin: "https://unexpected.example" })) >= 400,
@@ -316,6 +339,7 @@ async function main() {
     const second = launch(directory, port, profile);
     await second.until((out) => out.includes("Prompt Studio ready"));
     assert.deepEqual(await (await fetch(categories)).json(), [category]);
+    assert.deepEqual(await (await fetch(cards)).json(), [card]);
     const saved = await fetch(`http://127.0.0.1:${port}/api/preferences/theme`);
     assert.deepEqual(await saved.json(), { theme: "system" });
     await page.reload();
