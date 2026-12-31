@@ -41,7 +41,7 @@ export function cardStore(db: Database.Database) {
     SELECT id,title,favorite,description,notes,default_weight AS defaultWeight,
       created_at AS createdAt,updated_at AS updatedAt,
       (SELECT id FROM card_previews WHERE card_id = cards.id) AS previewId
-    FROM cards WHERE id = ?`);
+    FROM active_cards AS cards WHERE id = ?`);
   const parts = db.prepare<[string], PartRow>(`
     SELECT p.literal,p.tag_id AS tagId,t.name,p.weight
     FROM card_parts p LEFT JOIN tags t ON p.tag_id = t.id
@@ -226,7 +226,7 @@ export function cardStore(db: Database.Database) {
     },
   );
   const ids = db
-    .prepare<[], string>("SELECT id FROM cards ORDER BY created_at,id")
+    .prepare<[], string>("SELECT id FROM active_cards ORDER BY created_at,id")
     .pluck();
   return {
     get: db.transaction(read).deferred,

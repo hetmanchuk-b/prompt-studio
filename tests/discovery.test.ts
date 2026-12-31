@@ -30,6 +30,7 @@ test("S1-7: discovery migration preserves 1.4 cards, tag IDs and managed media",
     INSERT INTO card_previews VALUES ('p','c',x'1234',x'5678');
    `);
     apply("0005_discovery");
+    apply("0006_trash");
     const store = cardStore(db);
     expect(store.get("c")).toMatchObject({
       title: "Sky",

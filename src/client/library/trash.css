@@ -1,0 +1,180 @@
+@layer components {
+  .trash-list {
+    display: grid;
+    gap: 8px;
+    padding: 4px 28px 28px;
+  }
+  .trash-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+  }
+  .trash-preview {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .trash-icon {
+    display: grid;
+    place-items: center;
+    background: var(--hover);
+    color: var(--muted-foreground);
+  }
+  .trash-icon.category {
+    background: var(--selected);
+    color: var(--accent);
+  }
+  .trash-row-detail {
+    display: grid;
+    min-width: 0;
+    flex: 1 1 160px;
+    gap: 4px;
+  }
+  .trash-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .trash-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px 8px;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+  .trash-meta > :not(:first-child)::before {
+    display: inline-block;
+    width: 3px;
+    height: 3px;
+    vertical-align: middle;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+  }
+  .trash-actions {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .trash-actions .btn {
+    min-height: 32px;
+    padding-inline: 10px;
+  }
+  .btn.trash-danger {
+    color: var(--destructive);
+    background: color-mix(in srgb, var(--destructive) 6%, var(--card));
+  }
+  .btn.trash-danger:hover:not(:disabled) {
+    border-color: var(--destructive);
+    background: color-mix(in srgb, var(--destructive) 12%, var(--card));
+  }
+  .trash-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 112px;
+    height: 112px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-radius: 32px;
+    background: linear-gradient(135deg, var(--selected), var(--card));
+    color: var(--accent);
+    box-shadow: 0 12px 30px #0000000c;
+  }
+  .trash-warning {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .trash-warning-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    color: var(--destructive);
+    background: color-mix(in srgb, var(--destructive) 10%, transparent);
+  }
+  .trash-dialog-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+    margin-bottom: 5px;
+  }
+  .trash-warning p:not(.trash-dialog-name),
+  .trash-category-body > p:not(.trash-dialog-name) {
+    line-height: 1.55;
+    color: var(--muted-foreground);
+  }
+  .trash-category-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .trash-category-name svg {
+    flex: none;
+  }
+  .trash-category-options {
+    display: grid;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .trash-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 13px;
+    background: var(--background);
+    text-align: left;
+  }
+  .trash-option svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--accent);
+  }
+  .trash-option-danger svg {
+    color: var(--destructive);
+  }
+  .trash-option strong,
+  .trash-option small {
+    display: block;
+  }
+  .trash-option strong {
+    font-weight: 600;
+  }
+  .trash-option small {
+    margin-top: 4px;
+    color: var(--muted-foreground);
+    line-height: 1.55;
+    font-size: 12px;
+  }
+  .trash-option:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  .trash-option-danger:hover:not(:disabled) {
+    border-color: var(--destructive);
+  }
+  @media (max-width: 860px) {
+    .trash-list {
+      padding-inline: 16px;
+    }
+    .trash-actions {
+      margin-left: auto;
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Trash2,
   Clock3,
   Star,
   Tags,
@@ -35,6 +36,8 @@ import {
   searchCards,
 } from "./discovery.js";
 
+import { TrashView, DeleteCategoryDialog } from "./trash.js";
+import type { TrashEntry, LibrarySnapshot } from "../../shared/trash.js";
 type Editor =
   | { kind: "tags" }
   | { kind: "card"; card?: Card }
@@ -47,6 +50,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export function Library({ messages: m }: { messages: Messages }) {
+  const [trash, setTrash] = useState<TrashEntry[]>([]);
+  const [deleting, setDeleting] = useState<Category>();
+  const [savingTrash, setSavingTrash] = useState(false);
+  const [trashFailed, setTrashFailed] = useState(false);
   const [cards, setCards] = useState<Card[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
   const [query, setQuery] = useState("");
@@ -73,12 +80,14 @@ export function Library({ messages: m }: { messages: Messages }) {
       request<Category[]>("/api/categories", { signal }),
       request<Card[]>("/api/cards", { signal }),
       request<Tag[]>("/api/tags", { signal }),
+      request<TrashEntry[]>("/api/trash", { signal }),
     ])
-      .then(([tree, items, shared]) => {
+      .then(([tree, items, shared, entries]) => {
         if (!signal.aborted) {
           setCategories(tree);
           setCards(items);
           setTags(shared);
+          setTrash(entries);
           setStatus("ready");
         }
       })
@@ -89,6 +98,7 @@ export function Library({ messages: m }: { messages: Messages }) {
   }, [status]);
 
   const byId = new Map(categories.map((c) => [c.id, c]));
+  const inTrash = active === "trash";
   const current = byId.get(active);
   const index = useMemo(() => searchIndex(cards, tags), [cards, tags]);
   const visible = searchCards(
@@ -103,7 +113,7 @@ export function Library({ messages: m }: { messages: Messages }) {
     current,
     !searching && !include && !!current,
     list,
-    !!editor || !!pending,
+    !!editor || !!pending || !!deleting || savingTrash,
     setCards,
     setCategories,
     (id) => {
@@ -114,7 +124,7 @@ export function Library({ messages: m }: { messages: Messages }) {
       });
     },
   );
-  const locked = !!pending || actions.running;
+  const locked = !!pending || actions.running || savingTrash;
   const { selection, chosen } = actions;
   const favorites = cards.filter((c) => c.favorite).length;
   const counts = new Map<string, number>();
@@ -222,6 +232,29 @@ export function Library({ messages: m }: { messages: Messages }) {
       setPending("");
     }
   }
+  async function recover(url: string, body: object, method = "POST") {
+    if (locked) return;
+    setSavingTrash(true);
+    setTrashFailed(false);
+    setDeleting(undefined);
+    try {
+      const snapshot = await request<LibrarySnapshot>(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      setCards(snapshot.cards);
+      setCategories(snapshot.categories);
+      setTrash(snapshot.trash);
+      selection.replace();
+      if (current && !snapshot.categories.some((c) => c.id === current.id))
+        choose(current.parentId ?? "all");
+    } catch {
+      setTrashFailed(true);
+    } finally {
+      setSavingTrash(false);
+    }
+  }
   function editCard(card: Card) {
     if (!locked) setEditor({ kind: "card", card });
   }
@@ -232,6 +265,7 @@ export function Library({ messages: m }: { messages: Messages }) {
     { id: "all", label: m.allCards, Icon: Layers3, count: cards.length },
     { id: "favorites", label: m.favorites, Icon: Star, count: favorites },
     { id: "recent", label: m.recent, Icon: Clock3, count: undefined },
+    { id: "trash", label: m.trash, Icon: Trash2, count: trash.length },
     {
       id: "uncategorized",
       label: m.uncategorized,
@@ -278,9 +312,9 @@ export function Library({ messages: m }: { messages: Messages }) {
     <main
       className="library"
       aria-label={m.workspace}
-      aria-busy={actions.running}
+      aria-busy={actions.running || savingTrash}
       onClickCapture={(event) => {
-        if (actions.running) {
+        if (actions.running || savingTrash) {
           event.preventDefault();
           event.stopPropagation();
         }
@@ -340,7 +374,9 @@ export function Library({ messages: m }: { messages: Messages }) {
             <PanelLeft size={17} />
           </button>
           <h2 title={title}>{title}</h2>
-          <span className="count">{visible.length}</span>
+          <span className="count">
+            {inTrash ? trash.length : visible.length}
+          </span>
           {current && (
             <button
               className="icon-btn"
@@ -351,60 +387,75 @@ export function Library({ messages: m }: { messages: Messages }) {
               <Pencil size={15} />
             </button>
           )}
-          <div className="relative ml-auto flex w-64 max-w-full items-center">
-            <Search
-              size={15}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 text-muted-foreground"
-            />
-            <input
-              className="field w-full pr-9 pl-9"
-              aria-label={m.searchCards}
-              placeholder={m.searchCards}
-              value={query}
-              onChange={(e) => {
-                changeQuery(e.target.value);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") changeQuery("");
-              }}
-            />
-            {query && (
-              <button
-                aria-label={m.clearSearch}
-                className="icon-btn absolute right-1"
-                onClick={() => changeQuery("")}
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
-          <div className="toolbar-actions">
-            <div className="switch" role="group" aria-label={m.displayView}>
-              <button
-                className="icon-btn"
-                aria-pressed={!list}
-                title={m.gridView}
-                aria-label={m.gridView}
-                onClick={() => setList(false)}
-              >
-                <LayoutGrid size={16} />
-              </button>
-              <button
-                className="icon-btn"
-                aria-pressed={list}
-                title={m.listView}
-                aria-label={m.listView}
-                onClick={() => setList(true)}
-              >
-                <List size={17} />
-              </button>
-            </div>
-            <button className="btn primary" onClick={newCard}>
-              <Plus size={16} />
-              {m.newCard}
+          {current && (
+            <button
+              className="icon-btn"
+              title={m.deleteCategory}
+              aria-label={m.deleteCategory}
+              disabled={locked}
+              onClick={() => setDeleting(current)}
+            >
+              <Trash2 size={15} />
             </button>
-          </div>
+          )}
+          {!inTrash && (
+            <>
+              <div className="relative ml-auto flex w-64 max-w-full items-center">
+                <Search
+                  size={15}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 text-muted-foreground"
+                />
+                <input
+                  className="field w-full pr-9 pl-9"
+                  aria-label={m.searchCards}
+                  placeholder={m.searchCards}
+                  value={query}
+                  onChange={(e) => {
+                    changeQuery(e.target.value);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") changeQuery("");
+                  }}
+                />
+                {query && (
+                  <button
+                    aria-label={m.clearSearch}
+                    className="icon-btn absolute right-1"
+                    onClick={() => changeQuery("")}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+              <div className="toolbar-actions">
+                <div className="switch" role="group" aria-label={m.displayView}>
+                  <button
+                    className="icon-btn"
+                    aria-pressed={!list}
+                    title={m.gridView}
+                    aria-label={m.gridView}
+                    onClick={() => setList(false)}
+                  >
+                    <LayoutGrid size={16} />
+                  </button>
+                  <button
+                    className="icon-btn"
+                    aria-pressed={list}
+                    title={m.listView}
+                    aria-label={m.listView}
+                    onClick={() => setList(true)}
+                  >
+                    <List size={17} />
+                  </button>
+                </div>
+                <button className="btn primary" onClick={newCard}>
+                  <Plus size={16} />
+                  {m.newCard}
+                </button>
+              </div>
+            </>
+          )}
         </div>
         {current && (
           <div className="category-meta">
@@ -435,7 +486,31 @@ export function Library({ messages: m }: { messages: Messages }) {
             {m.favoriteError}
           </p>
         )}
-        {visible.length === 0 ? (
+        {trashFailed && (
+          <div className="form-error flex items-center gap-3" role="alert">
+            {m.trashError}
+            <button className="btn" onClick={() => setTrashFailed(false)}>
+              {m.dismissAction}
+            </button>
+          </div>
+        )}
+        {inTrash ? (
+          <TrashView
+            entries={trash}
+            m={m}
+            busy={locked}
+            restore={(entry) =>
+              void recover("/api/trash/" + entry.id + "/restore", {})
+            }
+            purge={(entry) =>
+              void recover(
+                "/api/trash/" + entry.id,
+                { confirm: true },
+                "DELETE",
+              )
+            }
+          />
+        ) : visible.length === 0 ? (
           <div className="empty-library">
             <EmptyArt />
             <h3>{emptyText[0]}</h3>
@@ -480,6 +555,19 @@ export function Library({ messages: m }: { messages: Messages }) {
             clear={() => selection.replace()}
             busy={locked}
             edit={editCard}
+            discard={() => void recover("/api/trash/cards", { ids: chosen })}
+            detach={
+              current &&
+              selection.selected.every((card) =>
+                card.categoryIds.includes(current.id),
+              )
+                ? () =>
+                    void recover("/api/cards/detach", {
+                      ids: chosen,
+                      categoryId: current.id,
+                    })
+                : undefined
+            }
             duplicate={() =>
               actions.run({
                 ids: chosen,
@@ -496,6 +584,17 @@ export function Library({ messages: m }: { messages: Messages }) {
           />
         )}
       </section>
+      {deleting && (
+        <DeleteCategoryDialog
+          category={deleting}
+          m={m}
+          busy={locked}
+          close={() => setDeleting(undefined)}
+          remove={(mode) =>
+            void recover("/api/trash/category", { id: deleting.id, mode })
+          }
+        />
+      )}
       {editor && (
         <EditorDialog
           title={dialogTitle}

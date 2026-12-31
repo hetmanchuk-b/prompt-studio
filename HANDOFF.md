@@ -1,6 +1,6 @@
 # Handoff
 
-[Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Published 1.1 (`a9d3b22`), 1.2 (`ae79660`), 1.3 (`7ab9f79`), 1.4 (`4eb30d2`) and 1.5 (`9a4c1c8`). Increment 1.6 is local.
+[Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Published 1.1 (`a9d3b22`), 1.2 (`ae79660`), 1.3 (`7ab9f79`), 1.4 (`4eb30d2`), 1.5 (`9a4c1c8`) and 1.6 (`e677f6c`). Increment 1.7 completes Stage 1.
 
 - S1-1 passed. A disposable Stage 0 profile retained its theme and original migration history across two upgrades. A second profile stayed empty.
 - S1-2 passed. Nested ordering, moves, metadata and IDs survived restart. Invalid moves and a simulated write failure left both sibling groups intact. An iterative traversal handled 15,000 levels.
@@ -13,6 +13,9 @@
 - The 1.5 check passed lint, formatting, type checks, 39 tests, both builds and the Windows launcher suite. An in-memory 1.4 migration fixture retained card content, tag identity, timestamps and preview bytes.
 - S1-8 passed. Playwright covered disjoint, range and filtered selection, text shortcuts, context actions, dragging, Ctrl+Drag, keyboard ordering, category reparenting and reload. A delayed rejected request blocked stale edits and retained selection. API tests covered independent category order, grouped rollback, membership replacement and independent preview copies.
 - The 1.6 check passed lint, formatting, type checks, 42 tests, both builds and Windows launcher checks with temporary profiles. Reviewed selection and context menu screenshots.
+- S1-9 passed. Playwright exercised detaching a membership, grouped Delete, both category choices, cancellation, branch recovery after a server restart and confirmed permanent deletion. API tests verified rollback, overlapping branches, shared cards and tags, preview retention, restored order after collisions and fallback when a parent was purged. See [ADR-005](docs/adr/005-trash.md).
+- S1-10 passed. Lint, formatting, type checks, 48 tests and both builds passed. The offline Playwright flow passed in the checkout and in a fresh Windows copy installed from the frozen lockfile using cached packages. Both BAT launchers ran from paths with spaces. Profile isolation, migrations, blocked external requests and unchanged checkout and production snapshots were verified.
+- The first clean-copy run timed out during shutdown. Reproduced a shutdown delay with an idle TCP connection and added a regression test. The launcher now closes connections still waiting for their first HTTP request on shutdown. Both reruns released the port and reopened the same isolated profile. No outstanding check failures.
 - Windows launcher checks passed with the compiled library API. A foreign origin could not create a category. A category and card survived restart without appearing in launcher output or the checkout.
 
 [Stage 0](docs/specs/00-foundation.md) · Windows x64. Published 0.1 (`0ce82b8`), 0.2 (`2c0e948`) and 0.3 (`a7c24c0`) on main.
@@ -29,4 +32,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: review 1.6 for publication. The next increment is 1.7 (Trash, recovery and end-to-end review).
+Next action: agree on the Stage 2 catalog import format, search behavior and reimport rules with the owner before writing the specification.

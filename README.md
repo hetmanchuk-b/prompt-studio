@@ -23,6 +23,14 @@ Click a card to select it. Ctrl+Click toggles individual cards, Shift+Click sele
 - Open a category without search or subcategories to reorder cards by dragging or using **Move earlier** and **Move later**. Each category keeps its own order.
 - Drop a category on the middle of another to nest it, near an edge to reorder it or on the Categories heading to move it to the root. Use Alt+Up/Down to reorder siblings or F2 to edit the parent.
 
+## Recover deleted items
+
+Use **Remove from category** to detach selected cards from the current category only. **Delete** or **Move to Trash** removes the cards from all normal views. Open **Trash** to restore individual cards or deleted branches. Items stay there until restored or explicitly deleted.
+
+**Delete category** offers two choices. Move the contents up one level to put just the empty category in Trash, or move the whole branch there. Shared cards remain available in their other categories. At the root, cards with no other memberships become Uncategorized when you move contents up.
+
+**Delete permanently** requires confirmation. It also removes previews belonging to permanently deleted cards. Shared tags remain in the library.
+
 ## Run on Windows
 
 1. Install Node.js 24.24.0 with npm. Double-click **Install Prompt Studio.bat** while online. It runs pnpm 11.25.0 through npm, installs locked packages and builds the application. Repeat after updating the source.

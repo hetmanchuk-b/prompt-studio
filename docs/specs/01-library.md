@@ -1,11 +1,12 @@
 # Stage 1 · Library
 
-Design approved. Increments 1.1–1.6 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
+Design approved. Increments 1.1–1.7 implemented. Covers [LIB-1 and LIB-2](../requirements.md) under the [private profile rules](../privacy.md).
 
 Build a personal library that starts empty. A single card model supports one tag, arbitrary text or a full preset combining dozens of tags with free text. The owner can organize, find, preview, edit and recover cards offline.
 
 - [Cards and tags](01-cards.md) defines content, weights, relations and media.
 - [Library management](01-management.md) defines categories, views, selection and recovery.
+- [Trash and recovery](01-trash.md) defines restoration and permanent deletion.
 - [ADR-003](../adr/003-library-identity.md) explains shared identities and ordered content.
 
 ## Increments and acceptance cases
@@ -53,6 +54,8 @@ Use the [selection and action rules](01-management.md#selection-and-actions). De
 - S1-8: Exercise single, range and disjoint selection, drag and keyboard alternatives. Reorder cards independently in two categories. Compare moving, adding a membership and duplicating. A rejected group move leaves all items in place.
 
 ### 1.7 · Trash and end-to-end review · LIB-1, LIB-2
+
+Use [recovery](01-management.md#recovery) and the [Trash API](01-trash.md). Preserve data until a confirmed permanent deletion.
 
 - S1-9: Cancel category deletion, then exercise both removal choices. Restore a trashed branch after restart. Verify surviving memberships, shared tags and previews. Cancel permanent deletion before testing confirmed deletion.
 - S1-10: Run the complete offline library flow in Playwright. Verify profile isolation, migrations and checkout privacy again. Record results and outstanding failures in the [handoff](../../HANDOFF.md).

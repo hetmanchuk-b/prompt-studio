@@ -2,6 +2,7 @@
 @import "./library/library.css";
 @import "./library/category-tree.css";
 @import "./library/selection.css";
+@import "./library/trash.css";
 
 @custom-variant dark (&:is(.dark *));
 

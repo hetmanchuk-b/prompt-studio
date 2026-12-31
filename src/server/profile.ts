@@ -7,6 +7,7 @@ import type { Theme } from "../shared/theme.js";
 import { databasePath, type ProfileEnvironment } from "./profile-path.js";
 import { categoryStore } from "./categories.js";
 import { tagStore } from "./tags.js";
+import { trashStore } from "./trash.js";
 import { bulkStore } from "./bulk.js";
 import { cardStore } from "./cards.js";
 
@@ -39,8 +40,10 @@ export function openProfile(env: ProfileEnvironment) {
     if (!identity || identity.secret.length !== 32)
       throw new Error("Missing local key.");
     const cards = cardStore(db);
+    const categories = categoryStore(db);
     return {
-      categories: categoryStore(db),
+      categories,
+      trash: trashStore(db, cards, categories),
       tags: tagStore(db),
       cards,
       bulk: bulkStore(db, cards),

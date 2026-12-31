@@ -1,4 +1,6 @@
 import {
+  Trash2,
+  FolderMinus,
   ArrowDown,
   ArrowUp,
   Copy,
@@ -25,6 +27,8 @@ interface Props {
   closeMenu: () => void;
   clear: () => void;
   edit: (card: Card) => void;
+  discard: () => void;
+  detach?: () => void;
   duplicate: () => void;
   favorite: (value: boolean) => void;
   transfer: (categoryId: string, add: boolean) => void;
@@ -41,6 +45,8 @@ export function SelectionActions({
   closeMenu,
   clear,
   edit,
+  discard,
+  detach,
   duplicate,
   favorite,
   transfer,
@@ -65,6 +71,24 @@ export function SelectionActions({
       ) + "px";
     return () => node.close();
   }, [menu]);
+  useEffect(() => {
+    if (busy || mode || menu) return;
+    function key(event: KeyboardEvent) {
+      if (event.key !== "Delete" || event.repeat || event.defaultPrevented)
+        return;
+      if (
+        event.target instanceof Element &&
+        event.target.closest(
+          "input,textarea,select,[contenteditable],dialog,.sidebar",
+        )
+      )
+        return;
+      event.preventDefault();
+      discard();
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [busy, mode, menu, discard]);
   const all = selected.every((card) => card.favorite);
   const first = selected[0]!;
   const add = mode === "add";
@@ -113,6 +137,26 @@ export function SelectionActions({
       <button className="btn" onClick={duplicate}>
         <Copy size={15} />
         {m.duplicateCards}
+      </button>
+      {detach && (
+        <button
+          className="btn"
+          onClick={detach}
+          title={m.removeMembership}
+          aria-label={m.removeMembership}
+        >
+          <FolderMinus size={15} />
+          {menu && m.removeMembership}
+        </button>
+      )}
+      <button
+        className="btn trash-danger"
+        onClick={discard}
+        title={m.trashCards}
+        aria-label={m.trashCards}
+      >
+        <Trash2 size={15} />
+        {menu && m.trashCards}
       </button>
       {(earlier || later) && (
         <>

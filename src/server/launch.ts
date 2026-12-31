@@ -1,6 +1,7 @@
 import fastifyStatic from "@fastify/static";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import type { Socket } from "node:net";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { createServer } from "./app.js";
@@ -49,6 +50,19 @@ export async function launch() {
   const port = parsePort(process.env.PROMPT_STUDIO_PORT);
   const url = "http://127.0.0.1:" + port;
   const server = createServer(process.env, port);
+  // Browser preconnects have no HTTP request yet. Node may leave them open
+  // during graceful shutdown, blocking the next launch on this port.
+  let stopping = false;
+  const waiting = new Set<Socket>();
+  server.server.on("connection", (socket) => {
+    if (stopping) {
+      socket.destroy();
+      return;
+    }
+    waiting.add(socket);
+    socket.once("close", () => waiting.delete(socket));
+  });
+  server.server.on("request", (request) => waiting.delete(request.socket));
   try {
     server.register(fastifyStatic, {
       root: fileURLToPath(new URL("../client/", import.meta.url)),
@@ -73,10 +87,10 @@ export async function launch() {
     );
   }
   const input = createInterface({ input: process.stdin, terminal: false });
-  let stopping = false;
   const stop = async () => {
     if (stopping) return;
     stopping = true;
+    for (const socket of waiting) socket.destroy();
     input.close();
     process.stdin.destroy();
     await server.close();

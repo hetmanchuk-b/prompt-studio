@@ -12,10 +12,13 @@ import {
   symlinkSync,
 } from "node:fs";
 import { createServer, request } from "node:http";
+import { connect } from "node:net";
+import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium, type Browser } from "@playwright/test";
+import { checkTrash } from "./trash.e2e.ts";
 import { checkSelection } from "./selection.e2e.ts";
 import { checkDiscovery } from "./discovery.e2e.ts";
 import { checkPreviews } from "./preview.e2e.ts";
@@ -336,11 +339,20 @@ async function main() {
     await page.waitForFunction(() =>
       document.documentElement.classList.contains("dark"),
     );
-    first.child.stdin.write("stop\n");
-    const stopped = await first.waitExit();
+    const idle = connect(port, "127.0.0.1");
+    await once(idle, "connect");
+    const stopped = await (async () => {
+      try {
+        assert.equal(await status(port, { host: `127.0.0.1:${port}` }), 200);
+        first.child.stdin.write("stop\n");
+        return await first.waitExit();
+      } finally {
+        idle.destroy();
+      }
+    })();
     assert.equal(stopped.code, 0);
     assert.match(stopped.output, /Prompt Studio stopped/);
-    const second = launch(directory, port, profile);
+    let second = launch(directory, port, profile);
     await second.until((out) => out.includes("Prompt Studio ready"));
     assert.deepEqual(await (await fetch(categories)).json(), [category]);
     assert.deepEqual(await (await fetch(cards)).json(), [card]);
@@ -359,6 +371,12 @@ async function main() {
     await checkPreviews(page, screenshot);
     await checkDiscovery(page, screenshot);
     await checkSelection(page, screenshot);
+    await checkTrash(page, screenshot, async () => {
+      second.child.stdin.write("stop\n");
+      assert.equal((await second.waitExit()).code, 0);
+      second = launch(directory, port, profile);
+      await second.until((out) => out.includes("Prompt Studio ready"));
+    });
     assert.deepEqual(
       externalRequests,
       [],
@@ -417,5 +435,5 @@ async function main() {
 
 await main();
 process.stdout.write(
-  "S0-5/6/7/9 launch and S1-5/6/7/8 library checks passed\n",
+  "S0-5/6/7/9 launch and S1-5/6/7/8/9/10 library checks passed\n",
 );
