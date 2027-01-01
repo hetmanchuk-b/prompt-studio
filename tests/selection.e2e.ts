@@ -7,6 +7,7 @@ export async function checkSelection(
   page.setDefaultTimeout(6000);
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  await button("Library").click();
   const cards = page.locator("article .tile-name");
   const selected = page.locator('article[data-selected="true"] .tile-name');
   const golden = "Golden hour",
@@ -114,6 +115,7 @@ export async function checkSelection(
   await lighting.dragTo(page.locator("[data-category-root]"));
   await expect(button("Collapse Woodlands")).toHaveCount(0);
   await page.reload();
+  await button("Library").click();
   await expect(branches.last()).toHaveAccessibleName("Lighting");
   await button("Environments").click();
   await expect(cards).toHaveText([

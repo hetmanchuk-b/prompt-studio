@@ -14,6 +14,10 @@ const substituted: Messages = {
   themeLight: "Demo light",
   themeSystem: "Demo system",
   workspace: "Demo workspace",
+  browseLibrary: "Demo navigation",
+  workspaceCards: "Demo cards",
+  inspector: "Demo inspector",
+  selectToInspect: "Demo hint",
   libraryLoading: "Demo library loading",
   themeLoading: "Demo loading",
   themeSaving: "Demo saving",
@@ -57,10 +61,14 @@ test("shell uses the supplied message catalog for copy, statuses and accessible 
     "themeLight",
     "themeSystem",
     "workspace",
+    "browseLibrary",
+    "workspaceCards",
+    "inspector",
   ] as const) {
     expect(markup).toContain(`aria-label="${substituted[key]}"`);
     expect(markup).not.toContain(`aria-label="${english[key]}"`);
   }
+  expect(markup).toContain(substituted.selectToInspect);
   for (const [status, key] of [
     ["loading", "themeLoading"],
     ["saving", "themeSaving"],

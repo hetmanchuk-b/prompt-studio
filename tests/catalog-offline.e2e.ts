@@ -22,7 +22,11 @@ export async function checkOfflineCatalog(page: Page) {
   const title = "Synthetic ordered preset";
   const text = " at sunrise";
 
-  await expect(page.getByText("Create your first card")).toBeVisible();
+  await expect(
+    page
+      .getByRole("main", { name: "Workspace" })
+      .getByRole("heading", { name: "Create your first card" }),
+  ).toBeVisible();
   await button("Catalog").click();
   await search.fill(alias);
   await table.getByText(firstLabel, { exact: true }).click();

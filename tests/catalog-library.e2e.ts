@@ -118,6 +118,7 @@ export async function checkCatalogLibrary(
   await button("Done").click();
   await restart();
   await page.reload();
+  await button("Library").click();
   expect(await cards()).toEqual(after);
   await button("Edit Ordered landscape").click();
   await expect(field("Tag 1 weight")).toHaveValue("1.4");

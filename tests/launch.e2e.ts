@@ -8,7 +8,7 @@ import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { chromium, type Browser } from "@playwright/test";
+import { chromium, expect, type Browser } from "@playwright/test";
 import { checkTrash } from "./trash.e2e.ts";
 import { checkSelection } from "./selection.e2e.ts";
 import { checkDiscovery } from "./discovery.e2e.ts";
@@ -159,38 +159,6 @@ async function main() {
       "The listener must bind only to 127.0.0.1",
     );
     assert.equal(await status(port, { host: `127.0.0.1:${port}` }), 200);
-    const categories = `http://127.0.0.1:${port}/api/categories`;
-    const createCategory = (origin: string) =>
-      fetch(categories, {
-        method: "POST",
-        headers: { origin, "content-type": "application/json" },
-        body: JSON.stringify({ name: categoryName }),
-      });
-    assert.equal(
-      (await createCategory("https://unexpected.example")).status,
-      403,
-    );
-    const created = await createCategory(new URL(categories).origin);
-    assert.equal(created.status, 201);
-    const category = (await created.json()) as { id: string };
-    const cards = `http://127.0.0.1:${port}/api/cards`;
-    const cardResponse = await fetch(cards, {
-      method: "POST",
-      headers: {
-        origin: new URL(cards).origin,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        title: "Golden hour",
-        categoryIds: [category.id],
-        parts: [
-          { kind: "text", text: literal },
-          { kind: "tag", name: "fog" },
-        ],
-      }),
-    });
-    assert.equal(cardResponse.status, 201);
-    const card = await cardResponse.json();
     assert((await status(port, { host: "unexpected.example" })) >= 400);
     assert(
       (await status(port, { origin: "https://unexpected.example" })) >= 400,
@@ -281,6 +249,29 @@ async function main() {
           animations: "disabled",
         });
     }
+    const nav = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    const workspace = page.getByRole("main", { name: "Workspace" });
+    const cardsRegion = workspace.getByRole("region", { name: "Cards" });
+    const inspector = workspace.getByRole("complementary", {
+      name: "Inspector",
+    });
+    await expect(nav("Workspace")).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      workspace.getByRole("navigation", { name: "Browse Library" }),
+    ).toBeVisible();
+    await expect(
+      cardsRegion.getByRole("heading", { name: "Create your first card" }),
+    ).toBeVisible();
+    await expect(
+      inspector.getByText("Select a card to inspect its contents."),
+    ).toBeVisible();
+    await cardsRegion.getByRole("button", { name: "Open Library" }).click();
+    await expect(nav("Library")).toHaveAttribute("aria-pressed", "true");
+    await nav("Catalog").click();
+    await expect(nav("Catalog")).toHaveAttribute("aria-pressed", "true");
+    await nav("Workspace").click();
+    await expect(nav("Workspace")).toHaveAttribute("aria-pressed", "true");
     await choose("Light", "light");
     await page.waitForFunction(
       () => !document.documentElement.classList.contains("dark"),
@@ -293,6 +284,7 @@ async function main() {
       document.documentElement.classList.contains("dark"),
     );
     await screenshot("dark");
+    await screenshot("workspace-empty");
     await page.emulateMedia({ colorScheme: "light" });
     assert.equal(await dark(), true);
     await choose("System", "system");
@@ -303,6 +295,75 @@ async function main() {
     await page.waitForFunction(() =>
       document.documentElement.classList.contains("dark"),
     );
+    const categories = `http://127.0.0.1:${port}/api/categories`;
+    const createCategory = (origin: string) =>
+      fetch(categories, {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({ name: categoryName }),
+      });
+    assert.equal(
+      (await createCategory("https://unexpected.example")).status,
+      403,
+    );
+    const created = await createCategory(new URL(categories).origin);
+    assert.equal(created.status, 201);
+    const category = (await created.json()) as { id: string };
+    const cards = `http://127.0.0.1:${port}/api/cards`;
+    const cardResponse = await fetch(cards, {
+      method: "POST",
+      headers: {
+        origin: new URL(cards).origin,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        title: "Golden hour",
+        categoryIds: [category.id],
+        parts: [
+          { kind: "text", text: literal },
+          { kind: "tag", name: "fog" },
+        ],
+      }),
+    });
+    assert.equal(cardResponse.status, 201);
+    const card = await cardResponse.json();
+    await page.route(
+      "**/api/cards",
+      (route) => route.fulfill({ status: 503 }),
+      { times: 1 },
+    );
+    await page.reload();
+    await expect(cardsRegion.getByRole("alert")).toHaveText(
+      "Could not load the library.",
+    );
+    await cardsRegion.getByRole("button", { name: "Retry" }).click();
+    await expect(nav("Workspace")).toHaveAttribute("aria-pressed", "true");
+    const workspaceCard = cardsRegion.getByRole("button", {
+      name: "Golden hour",
+      exact: true,
+    });
+    await workspaceCard.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(workspaceCard).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      inspector.getByText("Golden hour", { exact: true }),
+    ).toBeVisible();
+    await expect(inspector).toContainText("Soft amber backlight");
+    await workspace
+      .getByRole("button", { name: "Favorites", exact: true })
+      .click();
+    await expect(workspaceCard).toHaveCount(0);
+    await expect(inspector).not.toContainText("Golden hour");
+    await workspace
+      .getByRole("button", { name: categoryName, exact: true })
+      .click();
+    await workspaceCard.click();
+    await expect(inspector).toContainText("Golden hour");
+    await screenshot("workspace");
+    await nav("Library").click();
+    await expect(nav("Library")).toHaveAttribute("aria-pressed", "true");
+    await expect(nav("Edit Golden hour")).toBeVisible();
     const idle = connect(port, "127.0.0.1");
     await once(idle, "connect");
     const stopped = await (async () => {
@@ -323,6 +384,7 @@ async function main() {
     const saved = await fetch(`http://127.0.0.1:${port}/api/preferences/theme`);
     assert.deepEqual(await saved.json(), { theme: "system" });
     await page.reload();
+    await expect(nav("Workspace")).toHaveAttribute("aria-pressed", "true");
     await page
       .getByRole("radio", { name: "System" })
       .and(page.locator('[data-state="on"]'))
@@ -404,5 +466,5 @@ async function main() {
 
 await main();
 process.stdout.write(
-  "S0-5/6/7/9 launch, S1-5/6/7/8/9/10 library and S2-2/3/4/5/6/7 catalog checks passed\n",
+  "S3-1 workspace, S0-5/6/7/9 launch, S1-5/6/7/8/9/10 library and S2-2/3/4/5/6/7 catalog checks passed\n",
 );

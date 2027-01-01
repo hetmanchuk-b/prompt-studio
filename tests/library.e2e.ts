@@ -6,6 +6,7 @@ export async function checkLibrary(
 ) {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  await button("Library").click();
   const field = (name: string) => page.getByLabel(name, { exact: true });
   const dialog = page.getByRole("dialog");
   const root = "Environments";
@@ -117,6 +118,7 @@ export async function checkLibrary(
   );
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.reload();
+  await button("Library").click();
   await button(root).click();
   await button(`Edit ${shared}`).click();
   await expect(dialog.getByLabel("Text 1", { exact: true })).toHaveValue(
@@ -169,4 +171,13 @@ export async function checkLibrary(
   await button("List").click();
   await screenshot("list");
   await button("Grid").click();
+  await button("Workspace").click();
+  await button("Evening mist").click();
+  const inspector = page.getByRole("complementary", { name: "Inspector" });
+  await expect(inspector).toContainText("soft blue haze");
+  await expect(inspector).toContainText("1.25");
+  await expect(button("Edit Evening mist")).toHaveCount(0);
+  await screenshot("workspace-cards");
+  await button("Library").click();
+  await expect(button("Edit Evening mist")).toBeVisible();
 }

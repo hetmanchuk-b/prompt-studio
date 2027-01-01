@@ -6,6 +6,7 @@ export async function checkDiscovery(
 ) {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  await button("Library").click();
   const field = (name: string) => page.getByLabel(name, { exact: true });
   const dialog = page.getByRole("dialog");
   const search = field("Search cards");
@@ -59,6 +60,7 @@ export async function checkDiscovery(
   await button("Add Golden hour to favorites").click();
   await expect(button("Remove Golden hour from favorites")).toBeVisible();
   await page.reload();
+  await button("Library").click();
   await button("Favorites").click();
   await expect(titles).toHaveText(["Golden hour"]);
   await button("Recent").click();

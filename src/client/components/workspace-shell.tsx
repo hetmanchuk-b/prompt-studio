@@ -1,4 +1,6 @@
 import { useState, useRef } from "react";
+import { useLibraryData } from "../library/use-library-data.js";
+import { Workspace } from "../workspace/workspace.js";
 import { Library, type LibraryHandle } from "../library/library.js";
 import { Catalog } from "../catalog/catalog.js";
 import type { Theme } from "../../shared/theme.js";
@@ -46,7 +48,10 @@ export function WorkspaceShell({
   onRetry,
 }: WorkspaceShellProps) {
   const library = useRef<LibraryHandle>(null);
-  const [view, setView] = useState<"library" | "catalog">("library");
+  const data = useLibraryData();
+  const [view, setView] = useState<"workspace" | "library" | "catalog">(
+    "workspace",
+  );
   const statusMessage = {
     loading: messages.themeLoading,
     saving: messages.themeSaving,
@@ -68,6 +73,13 @@ export function WorkspaceShell({
           </h1>
         </div>
         <nav className="switch" aria-label={messages.workspaceViews}>
+          <button
+            className="btn"
+            aria-pressed={view === "workspace"}
+            onClick={() => setView("workspace")}
+          >
+            {messages.workspace}
+          </button>
           <button
             className="btn"
             aria-pressed={view === "library"}
@@ -113,14 +125,23 @@ export function WorkspaceShell({
           )}
         </div>
       )}
-      <div className={view === "library" ? "flex flex-1 min-h-0" : "hidden"}>
-        <Library ref={library} messages={messages} shown={view === "library"} />
-      </div>
+      <Workspace
+        shown={view === "workspace"}
+        data={data}
+        m={messages}
+        openLibrary={() => setView("library")}
+      />
+      <Library
+        ref={library}
+        data={data}
+        messages={messages}
+        shown={view === "library"}
+      />
       <div className={view === "catalog" ? "flex flex-1 min-h-0" : "hidden"}>
         <Catalog
           messages={messages}
           shown={view === "catalog"}
-          onCreated={() => library.current?.refresh()}
+          onCreated={data.refresh}
           onOpenCard={(id) => {
             if (!library.current?.openCard(id)) return false;
             setView("library");

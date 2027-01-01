@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useImperativeHandle,
-  type Ref,
-  useMemo,
-  useState,
-} from "react";
+import { useImperativeHandle, type Ref, useMemo, useState } from "react";
 import {
   Trash2,
   Clock3,
@@ -33,7 +27,7 @@ import { CardForm } from "./card-form.js";
 import { CardTile } from "./card-tile.js";
 import { EditorDialog } from "./dialog.js";
 import { EmptyArt } from "./empty-art.js";
-import type { Tag } from "../../shared/tag.js";
+import { request, type LibraryData } from "./use-library-data.js";
 import { TagManager } from "./tag-manager.js";
 import {
   includeTags,
@@ -43,45 +37,44 @@ import {
 } from "./discovery.js";
 
 import { TrashView, DeleteCategoryDialog } from "./trash.js";
-import type { TrashEntry, LibrarySnapshot } from "../../shared/trash.js";
+import type { LibrarySnapshot } from "../../shared/trash.js";
 type Editor =
   | { kind: "tags" }
   | { kind: "card"; card?: Card }
   | { kind: "category"; category?: Category };
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url, options);
-  if (!response.ok) throw new Error("Library request failed.");
-  return response.json();
-}
-
 export interface LibraryHandle {
   openCard: (id: string) => boolean;
-  refresh: () => void;
 }
 export function Library({
   messages: m,
   ref,
   shown = true,
+  data,
 }: {
   messages: Messages;
   shown?: boolean;
+  data: LibraryData;
   ref?: Ref<LibraryHandle>;
 }) {
-  const [revision, setRevision] = useState(0);
-  const [trash, setTrash] = useState<TrashEntry[]>([]);
+  const {
+    cards,
+    setCards,
+    categories,
+    setCategories,
+    tags,
+    setTags,
+    trash,
+    setTrash,
+    status,
+    refresh,
+  } = data;
   const [deleting, setDeleting] = useState<Category>();
   const [savingTrash, setSavingTrash] = useState(false);
   const [trashFailed, setTrashFailed] = useState(false);
-  const [cards, setCards] = useState<Card[]>([]);
-  const [tags, setTags] = useState<Tag[]>([]);
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState("");
   const [favoriteFailed, setFavoriteFailed] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">(
-    "loading",
-  );
   const [active, setActive] = useState("all");
   const [collapsed, setCollapsed] = useState(new Set<string>());
   const [showTree, setShowTree] = useState(true);
@@ -90,31 +83,6 @@ export function Library({
 
   const [editor, setEditor] = useState<Editor>();
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (status !== "loading") return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    Promise.all([
-      request<Category[]>("/api/categories", { signal }),
-      request<Card[]>("/api/cards", { signal }),
-      request<Tag[]>("/api/tags", { signal }),
-      request<TrashEntry[]>("/api/trash", { signal }),
-    ])
-      .then(([tree, items, shared, entries]) => {
-        if (!signal.aborted) {
-          setCategories(tree);
-          setCards(items);
-          setTags(shared);
-          setTrash(entries);
-          setStatus("ready");
-        }
-      })
-      .catch(() => {
-        if (!signal.aborted) setStatus("failed");
-      });
-    return () => controller.abort();
-  }, [status, revision]);
 
   const byId = new Map(categories.map((c) => [c.id, c]));
   const inTrash = active === "trash";
@@ -145,10 +113,6 @@ export function Library({
   );
   const locked = !shown || !!pending || actions.running || savingTrash;
   useImperativeHandle(ref, () => ({
-    refresh() {
-      setStatus("loading");
-      setRevision((value) => value + 1);
-    },
     openCard(id: string) {
       const card = cards.find((item) => item.id === id);
       if (
@@ -165,6 +129,7 @@ export function Library({
       return true;
     },
   }));
+  if (!shown) return null;
   const { selection, chosen } = actions;
   const favorites = cards.filter((c) => c.favorite).length;
   const counts = new Map<string, number>();
@@ -335,14 +300,14 @@ export function Library({
   if (status !== "ready")
     return (
       <main
-        aria-label={m.workspace}
+        aria-label={m.library}
         className="flex flex-1 items-center justify-center gap-3 text-sm text-muted-foreground"
       >
         <span role="status">
           {status === "loading" ? m.libraryLoading : m.libraryFailed}
         </span>
         {status === "failed" && (
-          <button className="btn" onClick={() => setStatus("loading")}>
+          <button className="btn" onClick={refresh}>
             {m.retry}
           </button>
         )}
@@ -351,7 +316,7 @@ export function Library({
   return (
     <main
       className="library"
-      aria-label={m.workspace}
+      aria-label={m.library}
       aria-busy={actions.running || savingTrash}
       onClickCapture={(event) => {
         if (actions.running || savingTrash) {

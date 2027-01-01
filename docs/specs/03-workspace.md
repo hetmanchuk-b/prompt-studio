@@ -1,6 +1,6 @@
 # Stage 3 · Workspace
 
-Product decisions agreed. Implementation has not started. Covers [UI-1](../requirements.md) under [DATA-1 and DATA-2](../privacy.md).
+Product decisions agreed. Increment 3.1 verified locally. Covers [UI-1](../requirements.md) under [DATA-1 and DATA-2](../privacy.md).
 
 Open Prompt Studio directly into a compact, three-panel browser for the personal Library. A creator can move between categories, inspect a preset and return after a restart to the same layout and category views.
 

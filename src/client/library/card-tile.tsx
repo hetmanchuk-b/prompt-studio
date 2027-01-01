@@ -27,15 +27,6 @@ export function CardTile({
   pending: boolean;
   edit: () => void;
 }) {
-  const [failed, setFailed] = useState<string | null>(null);
-  const id = card.previewId;
-  const count = card.parts.filter((part) => part.kind === "tag").length;
-  const summary =
-    count === 0
-      ? m.plainText
-      : count === 1
-        ? m.oneTag
-        : m.tagCount.replace("{count}", String(count));
   const starLabel = (card.favorite ? m.favoriteRemove : m.favoriteAdd).replace(
     "{title}",
     () => card.title,
@@ -57,42 +48,7 @@ export function CardTile({
           }
         }}
       >
-        {id && id !== failed ? (
-          <img
-            draggable={false}
-            className="tile-image"
-            loading="lazy"
-            alt=""
-            src={previewUrl(id, true)}
-            onError={() => setFailed(id)}
-          />
-        ) : (
-          <span className="tile-icon">
-            {count ? <Layers size={18} /> : <Type size={18} />}
-          </span>
-        )}
-        <span className="tile-name" title={card.title}>
-          {card.title}
-        </span>
-        <span className="tile-content">
-          {card.description ||
-            card.parts
-              .slice(0, 10)
-              .map((part, i) =>
-                part.kind === "text"
-                  ? part.text
-                  : (card.parts[i - 1]?.kind === "tag" ? ", " : "") + part.name,
-              )
-              .join("")}
-        </span>
-        <span className="tile-category">
-          <CategoryIcon category={category} />
-          <span className="truncate">{category?.name ?? m.uncategorized}</span>
-          {card.categoryIds.length > 1 && (
-            <span>+{card.categoryIds.length - 1}</span>
-          )}
-        </span>
-        <span className="tile-summary">{summary}</span>
+        <CardFace card={card} category={category} m={m} />
       </button>
       {selected && (
         <CheckCircle2
@@ -120,5 +76,65 @@ export function CardTile({
         <Pencil size={15} />
       </button>
     </article>
+  );
+}
+
+export function CardFace({
+  card,
+  category,
+  m,
+}: {
+  card: Card;
+  category?: Category;
+  m: Messages;
+}) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const id = card.previewId;
+  const count = card.parts.filter((part) => part.kind === "tag").length;
+  const summary =
+    count === 0
+      ? m.plainText
+      : count === 1
+        ? m.oneTag
+        : m.tagCount.replace("{count}", String(count));
+  return (
+    <>
+      {id && id !== failed ? (
+        <img
+          draggable={false}
+          className="tile-image"
+          loading="lazy"
+          alt=""
+          src={previewUrl(id, true)}
+          onError={() => setFailed(id)}
+        />
+      ) : (
+        <span className="tile-icon">
+          {count ? <Layers size={18} /> : <Type size={18} />}
+        </span>
+      )}
+      <span className="tile-name" title={card.title}>
+        {card.title}
+      </span>
+      <span className="tile-content">
+        {card.description ||
+          card.parts
+            .slice(0, 10)
+            .map((part, i) =>
+              part.kind === "text"
+                ? part.text
+                : (card.parts[i - 1]?.kind === "tag" ? ", " : "") + part.name,
+            )
+            .join("")}
+      </span>
+      <span className="tile-category">
+        <CategoryIcon category={category} />
+        <span className="truncate">{category?.name ?? m.uncategorized}</span>
+        {card.categoryIds.length > 1 && (
+          <span>+{card.categoryIds.length - 1}</span>
+        )}
+      </span>
+      <span className="tile-summary">{summary}</span>
+    </>
   );
 }

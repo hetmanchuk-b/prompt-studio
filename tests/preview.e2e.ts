@@ -38,6 +38,7 @@ export async function checkPreviews(
   const dialog = page.getByRole("dialog");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  await button("Library").click();
   const dialogButton = (name: string) =>
     dialog.getByRole("button", { name, exact: true });
   const origin = new URL(page.url()).origin;
@@ -124,14 +125,18 @@ export async function checkPreviews(
     expect(thumb.width!).toBeLessThan(metadata.width!);
     await expect(tile.locator("img")).toBeVisible();
 
-    await page.route(
-      url + "/thumbnail",
-      (route) => route.fulfill({ status: 404 }),
-      { times: 1 },
+    // Both views request the thumbnail independently.
+    await page.route(url + "/thumbnail", (route) =>
+      route.fulfill({ status: 404 }),
     );
     await page.reload();
     await expect(tile.locator(".tile-icon")).toBeVisible();
+    await button("Library").click();
+    await expect(tile.locator(".tile-icon")).toBeVisible();
+    await page.unroute(url + "/thumbnail");
     await page.reload();
+    await expect(tile.locator("img")).toBeVisible();
+    await button("Library").click();
     await expect(tile.locator("img")).toBeVisible();
     await button(`Edit ${card.title}`).click();
     await expect(preview).toBeVisible();

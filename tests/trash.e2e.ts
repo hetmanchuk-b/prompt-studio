@@ -7,6 +7,7 @@ export async function checkTrash(
 ) {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  await button("Library").click();
   const dialog = page.getByRole("dialog");
   const row = (title: string) =>
     page
@@ -43,6 +44,7 @@ export async function checkTrash(
   await expect(button(forest)).toHaveCount(0);
   await restart();
   await page.reload();
+  await button("Library").click();
   await button("Trash").click();
   await expect(row("Environments")).toBeVisible();
   await expect(row(copy).locator("img")).toBeVisible();

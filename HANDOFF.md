@@ -1,6 +1,10 @@
 # Handoff
 
-[Stage 3 · Workspace](docs/specs/03-workspace.md) decisions agreed and documented locally. The [browsing contract](docs/specs/03-browsing.md) covers panel layout, four card modes, Inspector and restoration. Implementation has not started.
+[Stage 3 · Workspace](docs/specs/03-workspace.md) specification published as `9485a5a`. Increment 3.1 implemented and verified locally.
+
+- S3-1 passed. Workspace opens first and shares the Library data and card presentation. Click or Enter inspects a single card. Library retains management controls. The shell uses a fixed three-panel layout with a stacked fallback on narrow windows. Resizing and layout recovery follow in 3.2. See the [browsing contract](docs/specs/03-browsing.md).
+- The 3.1 check passed lint, formatting, type checks, 106 tests, both builds and Windows launcher, Library and Catalog Playwright checks. Verified empty startup, themes, navigation, retry after a failed card load, keyboard selection, a new Library card visible immediately in Workspace, missing thumbnails in both views and restart. Reviewed empty and populated Workspace screenshots.
+- Repeated the standalone offline check with two synthetic million-tag imports, service restart, preset creation, linked card access, profile isolation and unchanged checkout snapshots. The repeat measured 14.5 ms median and 112.7 ms p95 over HTTP. Eleven of 60 requests exceeded the 100 ms design target.
 
 [Stage 2 · Catalog](docs/specs/02-catalog.md) specification published as `ad10cdd`. Published 2.1 (`80d92b1`), 2.2 (`b14d3d7`), 2.3 (`bb59e43`), 2.4 (`2b6d2f5`), 2.5 (`89206c9`), 2.6 (`02e79e0`), 2.7 (`bd5775c`) and 2.8 (`7bb351f`). Stage 2 is complete.
 
@@ -58,4 +62,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: review the Stage 3 documentation with the owner. On approval, start 3.1 with the Workspace shell and navigation.
+Next action: review 3.1 with the owner before starting 3.2 (resizing and layout recovery).
