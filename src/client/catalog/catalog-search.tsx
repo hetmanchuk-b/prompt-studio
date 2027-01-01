@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import type {
-  CatalogPage,
-  CatalogSearch,
-} from "../../shared/catalog-search.js";
+import { useCatalogSearch } from "./use-catalog-search.js";
+import { useRef, useState } from "react";
+import type { CatalogSearch } from "../../shared/catalog-search.js";
 import { Plus } from "lucide-react";
 import type { Messages } from "../messages.js";
 
@@ -65,17 +63,8 @@ export function CatalogSearchPanel({
     setMissingCard(false);
     setSelected(id);
   }
-  const [cursors, setCursors] = useState<string[]>([]);
-  const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<{ key: string; page?: CatalogPage }>();
   const { query, categories, minPosts, maxPosts, hidden, outdated, inLibrary } =
     filters;
-  const cursor = cursors.at(-1);
-  const invalidQuery =
-    query
-      .trim()
-      .split(/[\s_]+/)
-      .filter(Boolean).length > 16;
   const invalidPosts =
     invalidCount(minPosts) ||
     invalidCount(maxPosts) ||
@@ -88,13 +77,19 @@ export function CatalogSearchPanel({
     hidden,
     outdated,
     ...(inLibrary ? { inLibrary } : {}),
-    ...(cursor ? { cursor } : {}),
   };
-  const body = JSON.stringify(input);
-  const key = `${attempt}:${body}`;
-  const current = result?.key === key ? result : undefined;
-  const page = current?.page;
-
+  const {
+    page,
+    current,
+    key,
+    cursor,
+    invalidQuery,
+    reset,
+    number,
+    retry,
+    previous,
+    next,
+  } = useCatalogSearch(input, shown && !invalidPosts);
   function update(changes: Partial<Filters>) {
     const next = { ...filters, ...changes };
     setFilters(next);
@@ -115,40 +110,8 @@ export function CatalogSearchPanel({
         inLibrary: next.inLibrary,
       });
     }
-    setCursors([]);
-    setResult(undefined);
-    setAttempt((old) => old + 1);
+    reset();
   }
-
-  useEffect(() => {
-    if (!shown || invalidQuery || invalidPosts) return;
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const response = await fetch("/api/catalog/search", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body,
-          signal: controller.signal,
-        });
-        if (controller.signal.aborted) return;
-        if (response.status === 409 && cursor) {
-          setCursors([]);
-          setResult(undefined);
-          return;
-        }
-        if (!response.ok) throw new Error();
-        const page: CatalogPage = await response.json();
-        if (!controller.signal.aborted) setResult({ key, page });
-      } catch {
-        if (!controller.signal.aborted) setResult({ key });
-      }
-    }, 125);
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [body, cursor, invalidPosts, invalidQuery, key, shown]);
 
   return (
     <div
@@ -304,10 +267,7 @@ export function CatalogSearchPanel({
             <p role="alert" className="text-sm text-destructive">
               {m.catalogSearchFailed}
             </p>
-            <button
-              className="btn"
-              onClick={() => setAttempt((old) => old + 1)}
-            >
+            <button className="btn" onClick={retry}>
               {m.retry}
             </button>
           </div>
@@ -327,29 +287,13 @@ export function CatalogSearchPanel({
         )}
         {(cursor || page?.next) && (
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              className="btn"
-              disabled={!cursor}
-              onClick={() => {
-                setCursors((old) => old.slice(0, -1));
-                setResult(undefined);
-              }}
-            >
+            <button className="btn" disabled={!cursor} onClick={previous}>
               {m.catalogPreviousPage}
             </button>
             <span className="catalog-help" role="status">
-              {m.catalogPage.replace("{number}", String(cursors.length + 1))}
+              {m.catalogPage.replace("{number}", String(number))}
             </span>
-            <button
-              className="btn"
-              disabled={!page?.next}
-              onClick={() => {
-                if (page?.next) {
-                  setCursors((old) => [...old, page.next!]);
-                  setResult(undefined);
-                }
-              }}
-            >
+            <button className="btn" disabled={!page?.next} onClick={next}>
               {m.catalogNextPage}
             </button>
           </div>
@@ -367,6 +311,8 @@ export function CatalogSearchPanel({
             id={selected}
             messages={m}
             copyUnderscores={settings.copyUnderscores}
+            underscores={settings.underscores}
+            onOpenTag={select}
             onClose={() => select(undefined)}
             onSaved={(tag) => {
               setDirty(false);

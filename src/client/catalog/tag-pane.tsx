@@ -7,6 +7,7 @@ import type {
 } from "../../shared/catalog-tag.js";
 import type { Messages } from "../messages.js";
 
+import { CatalogLinks } from "./catalog-links.js";
 import { types } from "./catalog-list.js";
 
 interface TagPaneProps {
@@ -14,6 +15,8 @@ interface TagPaneProps {
   shown: boolean;
   messages: Messages;
   copyUnderscores: boolean;
+  underscores: boolean;
+  onOpenTag: (id: string) => void;
   onClose: () => void;
   onSaved: (tag: CatalogTag) => void;
   onOpenCard: (id: string) => void;
@@ -61,6 +64,8 @@ export function TagPane({
   shown,
   messages: m,
   copyUnderscores,
+  underscores,
+  onOpenTag,
   onClose,
   onSaved,
   onOpenCard,
@@ -315,6 +320,22 @@ export function TagPane({
           )}
         </>
       )}
+      {tag && !editing && (
+        <CatalogLinks
+          tag={tag}
+          shown={shown}
+          m={m}
+          underscores={underscores}
+          onOpenTag={onOpenTag}
+          busy={saving}
+          onChange={setTag}
+          onBusy={(value) => {
+            setSaving(value);
+            onBusy(value);
+            onDirty(value);
+          }}
+        />
+      )}
       {editing ? (
         <form onSubmit={submit} className="catalog-tag-section">
           <fieldset disabled={saving} className="catalog-tag-edit">
@@ -462,25 +483,6 @@ export function TagPane({
               </ul>
             ) : (
               <p className="catalog-help">{m.catalogNoCards}</p>
-            )}
-          </section>
-          <section className="catalog-tag-section">
-            <h4>{m.catalogRelationships}</h4>
-            {tag.relations.length ? (
-              <ul className="catalog-tag-relations">
-                {tag.relations.map((relation) => (
-                  <li key={relation.id}>
-                    <span>{relation.name}</span>
-                    <small>
-                      {relation.type === "related"
-                        ? m.tagRelated
-                        : m.tagIncompatible}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="catalog-help">{m.catalogNoRelationships}</p>
             )}
           </section>
         </>

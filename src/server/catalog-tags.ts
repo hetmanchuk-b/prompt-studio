@@ -1,3 +1,5 @@
+import type { TagRelation } from "../shared/tag.js";
+import { catalogRecommendations } from "./catalog-recommendations.js";
 import type Database from "better-sqlite3";
 import { randomUUID } from "node:crypto";
 import { toUSVString } from "node:util";
@@ -172,7 +174,39 @@ export function catalogTags(db: Database.Database) {
     return read(id);
   });
 
+  const suggest = catalogRecommendations(db);
+  const recommendations = db.transaction((id: string) => {
+    const tag = requireTag(id);
+    return suggest(tag.tagKey, tag.postCount);
+  });
+
+  const addPair = db.prepare(
+    "INSERT INTO catalog_user_relations(tag_a,tag_b,type) VALUES(?,?,?) ON CONFLICT(tag_a,tag_b) DO NOTHING",
+  );
+  const removePair = db.prepare(
+    "DELETE FROM catalog_user_relations WHERE tag_a=? AND tag_b=?",
+  );
+  function pairKeys(id: string, target: string): [number, number] {
+    const a = requireTag(id).tagKey;
+    const b = requireTag(target).tagKey;
+    if (a === b) throw new CatalogTagError(400);
+    return a < b ? [a, b] : [b, a];
+  }
+  const addRelation = db.transaction((id: string, relation: TagRelation) => {
+    if (!addPair.run(...pairKeys(id, relation.tagId), relation.type).changes)
+      throw new CatalogTagError(400);
+    return read(id);
+  });
+  const removeRelation = db.transaction((id: string, target: string) => {
+    if (!removePair.run(...pairKeys(id, target)).changes)
+      throw new CatalogTagError(404);
+    return read(id);
+  });
+
   return {
+    recommendations: recommendations.deferred,
+    addRelation: addRelation.immediate,
+    removeRelation: removeRelation.immediate,
     get: db.transaction(read).deferred,
     create: create.immediate,
     update: update.immediate,

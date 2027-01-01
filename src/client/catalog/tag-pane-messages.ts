@@ -10,7 +10,38 @@ export const tagPaneMessages = {
   catalogCustomAliases: "Custom aliases",
   catalogCustomAliasesHelp: "One alias per line.",
   catalogLinkedCards: "Linked cards",
-  catalogRelationships: "Relationships",
+  catalogRelationships: "Personal relationships",
+  catalogRecommendations: "Often used together",
+  catalogRecommendationHelp:
+    "The score divides shared posts by the geometric mean of the two post counts. Higher scores indicate a stronger association.",
+  catalogNoStatistics:
+    "No statistics for this source. Import a matching companion CSV to see recommendations.",
+  catalogNoNeighbors:
+    "No visible tags occur with this tag in the imported statistics.",
+  catalogUnavailableManual: "Manual tags have no source statistics.",
+  catalogUnavailableOutdated:
+    "This tag is outside the current source revision.",
+  catalogLoadingNeighbors: "Loading recommendations…",
+  catalogNeighborsFailed: "Could not load recommendations.",
+  catalogJointCount: "Shared posts",
+  catalogScore: "Score",
+  catalogScoreUnknown:
+    "A score needs compatible post counts. Unscored tags follow scored tags.",
+  catalogShowAllNeighbors: "Show all {count}",
+  catalogShowFewerNeighbors: "Show fewer",
+  catalogNewRelation: "Add relationship",
+  catalogRelationFor: "Link to {tag}",
+  catalogRelationSearch: "Find another tag",
+  catalogNoTargets: "No matching unlinked tags.",
+  catalogTargetHelp: "Search active tags by name or alias.",
+  catalogChangeTarget: "Change tag",
+  catalogRelationFailed: "Could not save the relationship. Try again.",
+  catalogRelationConflict:
+    "This pair already has a relationship or is invalid.",
+  catalogRelationMissing:
+    "The tag or relationship is no longer available. Reopen the tag to refresh.",
+  catalogCancelRelation: "Cancel",
+  catalogOpenNeighbor: "Open {tag}",
   catalogNoAliases: "No aliases",
   catalogNoCards: "No linked cards",
   catalogNoRelationships: "No relationships",

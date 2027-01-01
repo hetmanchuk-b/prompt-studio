@@ -1,5 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
+import { checkCatalogRelations } from "./catalog-relations.e2e.ts";
+
 export async function checkCatalog(
   page: Page,
   screenshot: (name: string) => Promise<void>,
@@ -155,6 +157,7 @@ export async function checkCatalog(
   await preview(mixedTags, mixedPairs);
   await count("Tags", "New", 2);
   await activate();
+  await checkCatalogRelations(page, screenshot);
   for (let index = 0; index < 2; index++) {
     await preview(mixedTags, mixedPairs);
     await count("Tags", "New", 0);

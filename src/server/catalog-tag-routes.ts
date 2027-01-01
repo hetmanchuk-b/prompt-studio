@@ -1,3 +1,4 @@
+import type { TagRelation } from "../shared/tag.js";
 import type { FastifyInstance } from "fastify";
 import type { CatalogTagPatch, NewCatalogTag } from "../shared/catalog-tag.js";
 import { CatalogTagError, type catalogTags } from "./catalog-tags.js";
@@ -35,6 +36,33 @@ export function catalogTagRoutes(
   });
   server.get<{ Params: { id: string } }>(path + "/:id", (request) =>
     store.get(request.params.id),
+  );
+  type Params = { id: string };
+  server.get<{ Params: Params }>(path + "/:id/recommendations", (request) =>
+    store.recommendations(request.params.id),
+  );
+  server.post<{ Params: Params; Body: TagRelation }>(
+    path + "/:id/relations",
+    {
+      schema: {
+        body: {
+          type: "object",
+          required: ["tagId", "type"],
+          additionalProperties: false,
+          properties: {
+            tagId: { type: "string", minLength: 1 },
+            type: { type: "string", enum: ["related", "incompatible"] },
+          },
+        },
+      },
+    },
+    (request, reply) =>
+      reply.code(201).send(store.addRelation(request.params.id, request.body)),
+  );
+  server.delete<{ Params: Params & { targetId: string } }>(
+    path + "/:id/relations/:targetId",
+    (request) =>
+      store.removeRelation(request.params.id, request.params.targetId),
   );
   server.post<{ Body: NewCatalogTag }>(
     path,

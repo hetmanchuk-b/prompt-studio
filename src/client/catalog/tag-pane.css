@@ -132,7 +132,18 @@
     align-items: baseline;
     gap: 8px;
   }
+  .catalog-neighbor {
+    color: var(--accent);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .catalog-neighbor:hover {
+    text-decoration: underline;
+  }
   .catalog-tag-relations small {
+    margin-left: auto;
     color: var(--muted-foreground);
     flex-shrink: 0;
   }

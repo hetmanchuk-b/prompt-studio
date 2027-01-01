@@ -9,6 +9,16 @@ export interface CatalogTag extends Omit<CatalogHit, "match"> {
   relations: { id: string; name: string; type: "related" | "incompatible" }[];
 }
 
+export interface CatalogRecommendations {
+  available: boolean;
+  items: {
+    id: string;
+    name: string;
+    pairCount: number;
+    score: number | null;
+  }[];
+}
+
 export type CatalogTagPatch = Partial<
   Pick<
     CatalogTag,

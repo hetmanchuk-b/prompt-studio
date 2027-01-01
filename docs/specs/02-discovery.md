@@ -34,6 +34,14 @@ Show ranked tags that frequently occur with the selected tag using the local com
 
 Keep **Related** and **Incompatible** as the symmetric personal relationships defined in [Stage 1](01-cards.md#shared-tags). **Implies** is directional, from a specific tag to a broader one. Import and display it only if a compatible verified source exists. Never derive implications from co-occurrence. Suggestions and relationships do not insert, remove or replace prompt content automatically.
 
+### Ranking and personal links (2.6)
+
+Read both directions of the current source's statistics. Exclude hidden and outdated candidates. For a manual or outdated selection, or a source without matching statistics, explain that data is unavailable. Distinguish this from a valid package with no eligible neighbors.
+
+Rank by joint count divided by the geometric mean of the two post counts. This reduces the advantage of very common tags observed in the [package review](02-package.md). Show the raw count separately. If either post count is missing, zero or less than the joint count, leave the score unavailable and place that pair after scored results. Break ties by descending joint count, canonical name and stable ID. Return at most 20 results.
+
+Keep personal links in their own section, including when a linked tag also appears in the statistics. Allow opening either endpoint, searching for an active target, adding a single symmetric pair across catalog sources and removing it from either end. Reject self-links, missing tags, duplicates and conflicting types. An incompatible link is advisory. Preserve the statistical record and all Library data. There is no verified implication source for this increment.
+
 ## Add to Library
 
 Support single selection and ordered multiple selection. Show the selected order and allow review before saving.
