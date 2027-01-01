@@ -183,5 +183,109 @@ export async function checkCatalog(
   await expect(button("Load more records")).toHaveCount(0);
   await button("Cancel import").click();
   await expect(button("Download catalog")).toBeEnabled();
+
+  const search = page.getByRole("searchbox", { name: "Search tags" });
+  const results = page.getByRole("table", { name: "Catalog results" });
+  const rows = results.locator("tbody tr");
+  const searchEndpoint = "**/api/catalog/search";
+  await search.fill("LAKE");
+  await expect(
+    results.getByRole("cell", { name: "lake", exact: true }),
+  ).toBeVisible();
+  await search.fill("shore");
+  await expect(page.getByText("No matching tags.")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Outdated", exact: true }).check();
+  await expect(
+    results.getByRole("cell", { name: "shore", exact: true }),
+  ).toBeVisible();
+  await button("Clear search and filters").click();
+  await expect(search).toHaveValue("");
+
+  const searchable = Array.from(
+    { length: 102 },
+    (_, index) =>
+      `search_fixture_${String(index).padStart(3, "0")},4,${index},${index === 0 ? "marker alias" : ""}\n`,
+  ).join("");
+  await preview("tag,category,count,alias\n" + searchable);
+  await activate();
+  await search.fill("alias marker");
+  await expect(rows).toHaveCount(1);
+  await expect(
+    results.getByRole("cell", { name: "search fixture 000", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("checkbox", { name: "Character", exact: true })
+    .uncheck();
+  await expect(page.getByText("No matching tags.")).toBeVisible();
+  await button("Clear search and filters").click();
+  await search.fill("fixture search");
+  await expect(rows).toHaveCount(100);
+  const firstPage = await rows.allTextContents();
+  await expect(button("Previous page")).toBeDisabled();
+  await button("Next page").click();
+  await expect(rows).toHaveCount(2);
+  for (const row of await rows.allTextContents())
+    expect(firstPage).not.toContain(row);
+  await expect(button("Next page")).toBeDisabled();
+  await button("Previous page").click();
+  await expect(rows).toHaveCount(100);
+  expect(await rows.allTextContents()).toEqual(firstPage);
+  await page.getByLabel("Min. posts").fill("101");
+  await expect(rows).toHaveCount(1);
+  await expect(
+    results.getByRole("cell", { name: "search fixture 101", exact: true }),
+  ).toBeVisible();
+  await expect(button("Previous page")).toHaveCount(0);
+
+  // Simulate an expired cursor and verify that the next request restarts at page one.
+  await page.getByLabel("Min. posts").fill("");
+  await expect(rows).toHaveCount(100);
+  await page.route(searchEndpoint, async (route) => {
+    if (route.request().postDataJSON().cursor)
+      await route.fulfill({ status: 409 });
+    else await route.continue();
+  });
+  await button("Next page").click();
+  await expect(rows).toHaveCount(100);
+  await expect(button("Previous page")).toBeDisabled();
+  await page.unroute(searchEndpoint);
+
+  // A failed search provides a retry using the same filters.
+  await page.route(searchEndpoint, (route) => route.fulfill({ status: 500 }), {
+    times: 1,
+  });
+  await search.fill("lake");
+  await expect(
+    page.getByText("Could not search the catalog. Try again."),
+  ).toBeVisible();
+  await button("Retry").click();
+  await expect(
+    results.getByRole("cell", { name: "lake", exact: true }),
+  ).toBeVisible();
+
+  // Hold the old search until the client aborts it. Chromium closes the
+  // intercepted route on cancellation, so there is no second abort to send.
+  const pending = page.waitForRequest(searchEndpoint, { timeout: 5000 });
+  const cancelled = page.waitForEvent("requestfailed", {
+    predicate: (request) =>
+      request.url().endsWith("/api/catalog/search") &&
+      request.postDataJSON().query === "fixture search",
+    timeout: 5000,
+  });
+  await page.route(
+    searchEndpoint,
+    async () => {
+      await cancelled;
+    },
+    { times: 1 },
+  );
+  await search.fill("fixture search");
+  await pending;
+  await search.fill("LAKE");
+  await cancelled;
+  await expect(
+    results.getByRole("cell", { name: "lake", exact: true }),
+  ).toBeVisible();
+  await screenshot("catalog-search");
   await button("Library").click();
 }

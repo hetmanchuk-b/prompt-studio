@@ -98,4 +98,42 @@
     cursor: default;
     opacity: 0.55;
   }
+  .catalog-search {
+    gap: 8px;
+    padding: 14px 20px;
+  }
+  .catalog-search-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    font-size: 13px;
+  }
+  .catalog-search-options label:has(input[type="checkbox"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .catalog-search-options input[type="number"] {
+    width: 110px;
+    padding-block: 4px;
+  }
+  .catalog-search-options input[type="checkbox"] {
+    accent-color: var(--accent);
+  }
+  .catalog-search-results {
+    max-height: 200px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+  }
+  .catalog-search-results th {
+    position: sticky;
+    top: 0;
+    background: var(--card);
+  }
+  .catalog-search-results td:first-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

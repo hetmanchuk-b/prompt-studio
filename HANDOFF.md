@@ -1,6 +1,6 @@
 # Handoff
 
-[Stage 2 · Catalog](docs/specs/02-catalog.md) specification published as `ad10cdd`. Published 2.1 (`80d92b1`) and 2.2 (`b14d3d7`). Increment 2.3 implemented and verified locally.
+[Stage 2 · Catalog](docs/specs/02-catalog.md) specification published as `ad10cdd`. Published 2.1 (`80d92b1`), 2.2 (`b14d3d7`) and 2.3 (`bb59e43`). Increment 2.4 implemented and verified locally.
 
 - S2-1 passed. The [package review](docs/specs/02-package.md) records both verified downloads, terms, schemas and 2,629 unresolved pairs. No implication source was found in the package. Confirm notices before redistribution.
 - Migration 0007 and [catalog identity](docs/adr/006-catalog-identity.md) passed source, rename, collision and relationship checks. Two opens of a populated Stage 1 profile retained migration history, IDs, card parts, memberships, aliases, relations, preview bytes and Trash. A second profile remained empty.
@@ -11,6 +11,9 @@
 - S2-3 passed. [Validation and activation](docs/specs/02-validation.md) and [ADR-007](docs/adr/007-catalog-activation.md) describe the review and transaction boundary. Playwright covered preview counts, paging through 51 errors, cancellation, reload, repeated apply, retirement and blocking empty imports.
 - Synthetic profile tests preserved IDs, personal overrides, aliases, links and cards across reimport and restart. Covered conflicting pairs, malformed input, cleanup, stale previews, rollback via a SQLite abort trigger, retry and package credits (migration 0008). No live package activation or forced process kill was exercised. Large-scale measurements remain in 2.8.
 - The 2.3 check passed lint, formatting, type checks, 85 tests, both builds and Windows launcher, Library and Catalog Playwright checks.
+- S2-4 passed. [Catalog search](docs/specs/02-search.md) covers canonical and alias matches, short and reordered terms, five ranking tiers, filters and stable pagination. Migration 0009 indexed a populated 2.3 fixture across two starts. An injected index failure rolled back the import and preserved the previous search results. See [ADR-008](docs/adr/008-catalog-search.md).
+- The 2.4 check passed lint, formatting, type checks, 92 tests, both builds and Windows launcher, Library and Catalog Playwright checks. Browser coverage included retry, stale cursors, cancellation of obsolete searches and navigation across 102 results. Reviewed the search screenshot.
+- The million-tag synthetic benchmark measured first-page API latency of 11.1 ms median and 95.4 ms p95 over 60 requests. Later pages and broad partial matches may take longer. Measure the full workflow in 2.8.
 
 [Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Published 1.1 (`a9d3b22`), 1.2 (`ae79660`), 1.3 (`7ab9f79`), 1.4 (`4eb30d2`), 1.5 (`9a4c1c8`), 1.6 (`e677f6c`) and 1.7 (`eb1607c`). Stage 1 is complete.
 
@@ -44,4 +47,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: review 2.3 with the owner before starting 2.4 (catalog search and ranking).
+Next action: review 2.4 with the owner before starting 2.5 (catalog browsing, editing and preferences).

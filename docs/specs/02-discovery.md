@@ -16,7 +16,7 @@ Details show the canonical name, type, post count when known, source, status, al
 
 Match names and aliases case-insensitively. Treat spaces and underscores alike. All query terms must match, in any order, including partial words. For example, `blue_eyes`, `blue eyes`, `eyes blue` and `blu ey` should find the same tag.
 
-Rank exact canonical matches first, then exact aliases, name prefixes, whole-word matches and partial matches. Break ties by descending post count, then canonical name and stable ID. Keep an exact match ahead of a more popular partial match. Defer typo correction.
+Rank exact canonical matches first, then exact aliases, name prefixes, whole-word matches and partial matches. Break ties by descending post count, then canonical name and stable ID. Keep an exact match ahead of a more popular partial match. Defer typo correction. See the [search contract and measurements](02-search.md).
 
 Use server-side indexed SQLite search with bounded result pages. Evaluate FTS5 and supplementary indexes against all required match types. Avoid loading the full catalog into React. Start with 100 results per page and 100–150 ms input debounce. Benchmark one million synthetic tags. Target typical local search responses within 100 ms excluding debounce. Report the hardware, query mix, median and 95th percentile. These are design targets pending measurement.
 

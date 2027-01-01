@@ -21,13 +21,13 @@ import type { TrashEntry } from "../src/shared/trash.js";
 
 const migrations = fileURLToPath(new URL("../migrations/", import.meta.url));
 
-function stageOneMigrations(directory: string) {
-  const folder = join(directory, "stage-1-migrations");
+function olderMigrations(directory: string, end: 6 | 8 = 6) {
+  const folder = join(directory, "older-migrations");
   mkdirSync(join(folder, "meta"), { recursive: true });
   const journal = JSON.parse(
     readFileSync(join(migrations, "meta", "_journal.json"), "utf8"),
   ) as { entries: { idx: number; tag: string }[] };
-  const entries = journal.entries.filter(({ idx }) => idx <= 6);
+  const entries = journal.entries.filter(({ idx }) => idx <= end);
   expect(entries.map(({ tag }) => tag)).toEqual([
     "0000_preferences",
     "0001_instance",
@@ -36,6 +36,7 @@ function stageOneMigrations(directory: string) {
     "0004_previews",
     "0005_discovery",
     "0006_trash",
+    ...(end === 8 ? ["0007_catalog", "0008_catalog_notices"] : []),
   ]);
   writeFileSync(
     join(folder, "meta", "_journal.json"),
@@ -46,6 +47,56 @@ function stageOneMigrations(directory: string) {
   }
   return folder;
 }
+
+test("S2-4: upgrading 2.3 indexes existing imported and user aliases exactly once", async () => {
+  const profile = mkdtempSync(join(tmpdir(), "catalog-23-upgrade-"));
+  try {
+    const db = new Database(join(profile, "studio.sqlite"));
+    try {
+      migrate(drizzle(db), { migrationsFolder: olderMigrations(profile, 8) });
+      db.exec(`
+        INSERT INTO catalog_sources VALUES(1,'fixture','v1',NULL);
+        INSERT INTO catalog_tags(id,source_id,name,category) VALUES('stable',1,'frost_lake',0);
+        INSERT INTO catalog_aliases VALUES(1,'source',0,'winter'),(1,'user',0,'озеро');
+      `);
+    } finally {
+      db.close();
+    }
+    for (let i = 0; i < 2; i++) {
+      const server = createServer({ PROMPT_STUDIO_PROFILE_DIR: profile });
+      try {
+        const response = await server.inject({
+          method: "POST",
+          url: "/api/catalog/search",
+          payload: { query: "ОЗЕРО win" },
+        });
+        expect(response.json().items).toMatchObject([
+          { id: "stable", name: "frost_lake" },
+        ]);
+      } finally {
+        await server.close();
+      }
+      const check = new Database(join(profile, "studio.sqlite"), {
+        readonly: true,
+      });
+      try {
+        expect(
+          check
+            .prepare("SELECT version FROM catalog_search_version")
+            .pluck()
+            .get(),
+        ).toBe(1);
+        expect(
+          check.prepare("SELECT * FROM catalog_search_pending").all(),
+        ).toEqual([]);
+      } finally {
+        check.close();
+      }
+    }
+  } finally {
+    rmSync(profile, { recursive: true, force: true });
+  }
+});
 
 // Select the Stage 1 columns explicitly so added catalog columns do not affect
 // the comparison of existing personal data.
@@ -113,7 +164,7 @@ test("S2-1: Stage 1 personal data survives repeated upgrade and profiles remain 
   try {
     const primary = join(directory, "primary");
     mkdirSync(primary);
-    const oldMigrations = stageOneMigrations(directory);
+    const oldMigrations = olderMigrations(directory);
     const image = await sharp({
       create: { width: 2, height: 2, channels: 3, background: "#123456" },
     })

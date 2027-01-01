@@ -11,6 +11,7 @@ import {
 } from "../../shared/catalog-import.js";
 import type { Messages } from "../messages.js";
 import { issueReason, PreviewPanel } from "./import-preview.js";
+import { CatalogSearchPanel } from "./catalog-search.js";
 
 const importsPath = "/api/catalog/imports";
 
@@ -33,6 +34,7 @@ export function Catalog({
   messages: Messages;
   shown: boolean;
 }) {
+  const importOptions = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<ImportStatus | null>(null);
   const [checked, setChecked] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -227,9 +229,26 @@ export function Catalog({
       aria-label={m.catalog}
     >
       <div className="mx-auto grid max-w-4xl gap-5">
-        <header>
-          <h2 className="text-xl font-semibold tracking-tight">{m.catalog}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{m.catalogIntro}</p>
+        <header className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight">
+              {m.catalog}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {m.catalogIntro}
+            </p>
+          </div>
+          {!status && (
+            <button
+              className="btn shrink-0"
+              onClick={() => {
+                importOptions.current?.focus();
+                importOptions.current?.scrollIntoView({ block: "start" });
+              }}
+            >
+              {m.catalogGoToImport}
+            </button>
+          )}
         </header>
         {status && (
           <section className="catalog-panel" aria-labelledby="import-status">
@@ -413,7 +432,14 @@ export function Catalog({
             )}
           </div>
         )}
-        <div className="grid items-start gap-4 md:grid-cols-2">
+        {!status && operation === "idle" && (
+          <CatalogSearchPanel messages={m} shown={shown && checked} />
+        )}
+        <div
+          ref={importOptions}
+          tabIndex={-1}
+          className="grid items-start gap-4 md:grid-cols-2"
+        >
           <section
             className="catalog-panel"
             aria-labelledby="catalog-package-heading"

@@ -9,6 +9,7 @@
   - [Package review](02-package.md) records the inspected source files and limitations.
   - [Sources and updates](02-import.md) covers acquisition, validation, identity and reimport.
   - [Validation and activation](02-validation.md) covers preview counts, conflicts and replacement safety.
+  - [Catalog search](02-search.md) defines matching, pagination and benchmark coverage.
   - [Catalog experience](02-discovery.md) covers search, recommendations and Library integration.
 
 For each later stage add a linked summary here and reference its requirement IDs in the [roadmap](../roadmap.md).

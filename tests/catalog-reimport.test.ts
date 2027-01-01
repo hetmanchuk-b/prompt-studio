@@ -354,47 +354,65 @@ test("S2-3: only a complete clean replacement retires tags and replaces pairs", 
   }
 });
 
-test("S2-3: activation failure rolls back the entire source and survives restart", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "studio-activation-"));
-  let server = createServer({ PROMPT_STUDIO_PROFILE_DIR: directory });
-  try {
-    await importFile(
-      server,
-      csv("fog,0,10,mist", "snow,0,20,"),
-      pairCsv("fog,snow,7"),
-    );
-    const before = snapshot(directory);
-    database(directory, (db) =>
-      db.exec(`
-      CREATE TRIGGER synthetic_abort BEFORE INSERT ON catalog_tags
-      WHEN NEW.name = 'rain' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END;
+test.each(["catalog_tags", "catalog_documents"])(
+  "S2-3/4: activation failure in %s rolls back the source and index across restart",
+  async (table) => {
+    const directory = mkdtempSync(join(tmpdir(), "studio-activation-"));
+    let server = createServer({ PROMPT_STUDIO_PROFILE_DIR: directory });
+    try {
+      await importFile(
+        server,
+        csv("fog,0,10,mist", "snow,0,20,"),
+        pairCsv("fog,snow,7"),
+      );
+      const before = snapshot(directory);
+      database(directory, (db) =>
+        db.exec(`
+      CREATE TRIGGER synthetic_abort BEFORE INSERT ON ${table}
+      WHEN NEW.${table === "catalog_tags" ? "name" : "canonical"} = 'rain' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END;
     `),
-    );
-    const id = await stage(
-      server,
-      csv("fog,0,99,cloud", "rain,0,30,wet"),
-      pairCsv("fog,rain,5"),
-    );
-    await preview(server, id);
-    const failure = await apply(server, id, "failed");
-    expect(failure.error).toBe("activation");
-    expect(snapshot(directory)).toEqual(before);
-    await discard(server, id);
-    await server.close();
-    server = createServer({ PROMPT_STUDIO_PROFILE_DIR: directory });
-    expect(snapshot(directory)).toEqual(before);
-    database(directory, (db) => db.exec("DROP TRIGGER synthetic_abort"));
-    const retry = await importFile(
-      server,
-      csv("fog,0,99,cloud", "rain,0,30,wet"),
-      pairCsv("fog,rain,5"),
-    );
-    expect(retry.tags).toMatchObject({ new: 1, updated: 1, outdated: 1 });
-  } finally {
-    await server.close();
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
+      );
+      const id = await stage(
+        server,
+        csv("fog,0,99,cloud", "rain,0,30,wet"),
+        pairCsv("fog,rain,5"),
+      );
+      await preview(server, id);
+      const failure = await apply(server, id, "failed");
+      expect(failure.error).toBe("activation");
+      expect(snapshot(directory)).toEqual(before);
+      await discard(server, id);
+      await server.close();
+      server = createServer({ PROMPT_STUDIO_PROFILE_DIR: directory });
+      expect(snapshot(directory)).toEqual(before);
+      const find = async (query: string) =>
+        (
+          await server.inject({
+            method: "POST",
+            url: "/api/catalog/search",
+            payload: { query },
+          })
+        )
+          .json()
+          .items.map((item: { name: string }) => item.name);
+      expect(await find("mist")).toEqual(["fog"]);
+      expect(await find("cloud")).toEqual([]);
+      database(directory, (db) => db.exec("DROP TRIGGER synthetic_abort"));
+      const retry = await importFile(
+        server,
+        csv("fog,0,99,cloud", "rain,0,30,wet"),
+        pairCsv("fog,rain,5"),
+      );
+      expect(retry.tags).toMatchObject({ new: 1, updated: 1, outdated: 1 });
+      expect(await find("mist")).toEqual([]);
+      expect(await find("cloud")).toEqual(["fog"]);
+      expect(await find("rain")).toEqual(["rain"]);
+    } finally {
+      await server.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  },
+);
 
 test("S2-3: conflicting unordered pairs reject both definitions", async () => {
   const directory = mkdtempSync(join(tmpdir(), "studio-pair-conflicts-"));

@@ -437,5 +437,5 @@ async function main() {
 
 await main();
 process.stdout.write(
-  "S0-5/6/7/9 launch, S1-5/6/7/8/9/10 library and S2-2/3 import checks passed\n",
+  "S0-5/6/7/9 launch, S1-5/6/7/8/9/10 library and S2-2/3/4 catalog checks passed\n",
 );

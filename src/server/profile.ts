@@ -1,3 +1,5 @@
+import { catalogSearch } from "./catalog-search.js";
+import { refreshCatalogIndex } from "./catalog-index.js";
 import { dirname } from "node:path";
 import Database from "better-sqlite3";
 import { createHmac } from "node:crypto";
@@ -40,10 +42,12 @@ export function openProfile(env: ProfileEnvironment) {
       .get();
     if (!identity || identity.secret.length !== 32)
       throw new Error("Missing local key.");
+    db.transaction(() => refreshCatalogIndex(db))();
     const cards = cardStore(db);
     const categories = categoryStore(db);
     return {
       directory: dirname(db.name),
+      search: catalogSearch(db),
       categories,
       trash: trashStore(db, cards, categories),
       tags: tagStore(db),

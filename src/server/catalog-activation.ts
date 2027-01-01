@@ -1,3 +1,4 @@
+import { refreshCatalogIndex } from "./catalog-index.ts";
 import type Database from "better-sqlite3";
 import { packageNotice } from "./catalog-notice.ts";
 import { packageSource } from "../shared/catalog-import.ts";
@@ -124,5 +125,6 @@ export function activate(
       if (inserted.changes !== report.pairs.accepted)
         throw new Error("Incomplete statistics");
     }
+    refreshCatalogIndex(db);
   }).immediate();
 }
