@@ -1,6 +1,6 @@
 # Stage 2 · Catalog
 
-Product decisions agreed. Increment 2.7 verified locally. Covers [LIB-3](../requirements.md) under [DATA-1 and DATA-2](../privacy.md).
+Product decisions agreed. Increments 2.1–2.8 verified locally. Covers [LIB-3](../requirements.md) under [DATA-1 and DATA-2](../privacy.md).
 
 Give a new user a searchable Danbooru catalog without manual data entry. Offer an optional download, local CSV import and manual tag creation. Keep Catalog separate from Library. Only an explicit user action creates personal cards. Search, recommendations and editing work offline after import.
 
@@ -8,6 +8,7 @@ Give a new user a searchable Danbooru catalog without manual data entry. Offer a
 - [ADR-006](../adr/006-catalog-identity.md) defines catalog identity and ownership.
 - [Sources and updates](02-import.md) defines the two-file package, identity, validation and recovery.
 - [Catalog experience](02-discovery.md) defines search, recommendations and transfer into Library.
+- [Workflow measurements](02-workflow.md) cover two large imports, restart, offline use and isolation.
 - [Library identity](../adr/003-library-identity.md) defines the shared tags and card occurrences that must survive updates.
 
 ## Increments and acceptance cases

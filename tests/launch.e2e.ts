@@ -1,21 +1,12 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { snapshot } from "./checkout-snapshot.ts";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import {
-  cpSync,
-  existsSync,
-  lstatSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  symlinkSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { createServer, request } from "node:http";
 import { connect } from "node:net";
 import { once } from "node:events";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium, type Browser } from "@playwright/test";
 import { checkTrash } from "./trash.e2e.ts";
@@ -31,36 +22,6 @@ const root = process.cwd();
 const categoryName = "Lighting";
 const literal = "Soft amber backlight, warm highlights, ";
 const children = new Set<ChildProcessWithoutNullStreams>();
-
-function snapshot(base = root) {
-  const entries: string[] = [];
-  function visit(directory: string) {
-    for (const name of readdirSync(directory).sort()) {
-      if ([".git", "node_modules", ".idea"].includes(name)) continue;
-      const path = join(directory, name);
-      const stat = lstatSync(path);
-      const key = relative(base, path);
-      if (stat.isDirectory()) {
-        entries.push(key + "/");
-        visit(path);
-      } else if (
-        stat.isFile() &&
-        (base !== root ||
-          !/(^\.env|\.sqlite|\.db($|-)|\.log$|\.bak$)/i.test(name))
-      ) {
-        entries.push(
-          key +
-            ":" +
-            createHash("sha256").update(readFileSync(path)).digest("hex"),
-        );
-      } else {
-        entries.push(key);
-      }
-    }
-  }
-  visit(base);
-  return entries;
-}
 
 async function listen(relayPort?: number) {
   const server = createServer(async (req, res) => {

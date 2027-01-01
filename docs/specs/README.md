@@ -11,5 +11,6 @@
   - [Validation and activation](02-validation.md) covers preview counts, conflicts and replacement safety.
   - [Catalog search](02-search.md) defines matching, pagination and benchmark coverage.
   - [Catalog experience](02-discovery.md) covers search, recommendations and Library integration.
+  - [Workflow measurements](02-workflow.md) record large Windows imports and offline checks.
 
 For each later stage add a linked summary here and reference its requirement IDs in the [roadmap](../roadmap.md).
