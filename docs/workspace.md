@@ -1,5 +1,7 @@
 # Workspace
 
+[Stage 3](specs/03-workspace.md) introduces browsing with Inspector on the right. The editing checks below apply as the editor, workflows, routing and character features arrive.
+
 Use a compact Linear-inspired dark theme with shadcn/ui, legible typography and restrained transitions. Make focus, disabled selections and conflicts distinguishable without color alone.
 
 - Header: project, workflow selector, character tabs where relevant and routing mode.

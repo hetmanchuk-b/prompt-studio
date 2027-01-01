@@ -12,5 +12,7 @@
   - [Catalog search](02-search.md) defines matching, pagination and benchmark coverage.
   - [Catalog experience](02-discovery.md) covers search, recommendations and Library integration.
   - [Workflow measurements](02-workflow.md) record large Windows imports and offline checks.
+- [Stage 3 · Workspace](03-workspace.md) defines seven increments and acceptance cases for UI-1.
+  - [Browsing and preferences](03-browsing.md) covers panels, card views, Inspector and restoration.
 
 For each later stage add a linked summary here and reference its requirement IDs in the [roadmap](../roadmap.md).

@@ -1,6 +1,8 @@
 # Handoff
 
-[Stage 2 · Catalog](docs/specs/02-catalog.md) specification published as `ad10cdd`. Published 2.1 (`80d92b1`), 2.2 (`b14d3d7`), 2.3 (`bb59e43`), 2.4 (`2b6d2f5`), 2.5 (`89206c9`) and 2.6 (`02e79e0`). Published 2.7 (`bd5775c`). Increment 2.8 verified locally. Stage 2 is complete.
+[Stage 3 · Workspace](docs/specs/03-workspace.md) decisions agreed and documented locally. The [browsing contract](docs/specs/03-browsing.md) covers panel layout, four card modes, Inspector and restoration. Implementation has not started.
+
+[Stage 2 · Catalog](docs/specs/02-catalog.md) specification published as `ad10cdd`. Published 2.1 (`80d92b1`), 2.2 (`b14d3d7`), 2.3 (`bb59e43`), 2.4 (`2b6d2f5`), 2.5 (`89206c9`), 2.6 (`02e79e0`), 2.7 (`bd5775c`) and 2.8 (`7bb351f`). Stage 2 is complete.
 
 - S2-1 passed. The [package review](docs/specs/02-package.md) records both verified downloads, terms, schemas and 2,629 unresolved pairs. No implication source was found in the package. Confirm notices before redistribution.
 - Migration 0007 and [catalog identity](docs/adr/006-catalog-identity.md) passed source, rename, collision and relationship checks. Two opens of a populated Stage 1 profile retained migration history, IDs, card parts, memberships, aliases, relations, preview bytes and Trash. A second profile remained empty.
@@ -56,4 +58,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: review 2.8 with the owner, then agree on the Stage 3 workspace specification before implementation.
+Next action: review the Stage 3 documentation with the owner. On approval, start 3.1 with the Workspace shell and navigation.
