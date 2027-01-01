@@ -34,7 +34,8 @@ interface CardFormProps {
   card?: Card;
   categories: Category[];
   initialCategoryId?: string;
-  onSave: (data: NewCard) => Promise<void>;
+  initialTags?: { id: string; name: string }[];
+  onSave: (data: NewCard, origins: (string | null)[]) => Promise<void>;
   onCancel: () => void;
   messages: Messages;
 }
@@ -43,6 +44,7 @@ export function CardForm({
   card,
   categories,
   initialCategoryId,
+  initialTags,
   onSave,
   onCancel,
   messages: m,
@@ -66,9 +68,13 @@ export function CardForm({
   );
   const [parts, setParts] = useState<DraftPart[]>(
     () =>
-      card?.parts.map(makeDraft) ?? [
-        { key: 0, kind: "tag", value: "", weight: "" },
-      ],
+      card?.parts.map(makeDraft) ??
+      initialTags?.map((tag, key): DraftPart => ({
+        key,
+        kind: "tag",
+        value: tag.name,
+        weight: "",
+      })) ?? [{ key: 0, kind: "tag", value: "", weight: "" }],
   );
   const nextKey = useRef(parts.length);
   const pendingFocus = useRef<number | null>(null);
@@ -164,16 +170,26 @@ export function CardForm({
     }
     setSaving(true);
     try {
-      await onSave({
-        title: title.trim(),
-        aliases: names,
-        description: description || (card?.description === "" ? "" : null),
-        notes: notes || (card?.notes === "" ? "" : null),
-        defaultWeight: parsedDefault,
-        categoryIds,
-        parts: inputs,
-        preview: preview.value,
-      });
+      await onSave(
+        {
+          title: title.trim(),
+          aliases: names,
+          description: description || (card?.description === "" ? "" : null),
+          notes: notes || (card?.notes === "" ? "" : null),
+          defaultWeight: parsedDefault,
+          categoryIds,
+          parts: inputs,
+          preview: preview.value,
+        },
+        parts.map((part) => {
+          const original = initialTags?.[part.key];
+          return original &&
+            part.kind === "tag" &&
+            original.name === part.value.trim()
+            ? original.id
+            : null;
+        }),
+      );
     } catch {
       setError(m.cardSaveError);
     } finally {

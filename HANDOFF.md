@@ -1,6 +1,6 @@
 # Handoff
 
-[Stage 2 · Catalog](docs/specs/02-catalog.md) specification published as `ad10cdd`. Published 2.1 (`80d92b1`), 2.2 (`b14d3d7`), 2.3 (`bb59e43`), 2.4 (`2b6d2f5`) and 2.5 (`89206c9`). Increment 2.6 implemented and verified locally.
+[Stage 2 · Catalog](docs/specs/02-catalog.md) specification published as `ad10cdd`. Published 2.1 (`80d92b1`), 2.2 (`b14d3d7`), 2.3 (`bb59e43`), 2.4 (`2b6d2f5`), 2.5 (`89206c9`) and 2.6 (`02e79e0`). Increment 2.7 implemented and verified locally.
 
 - S2-1 passed. The [package review](docs/specs/02-package.md) records both verified downloads, terms, schemas and 2,629 unresolved pairs. No implication source was found in the package. Confirm notices before redistribution.
 - Migration 0007 and [catalog identity](docs/adr/006-catalog-identity.md) passed source, rename, collision and relationship checks. Two opens of a populated Stage 1 profile retained migration history, IDs, card parts, memberships, aliases, relations, preview bytes and Trash. A second profile remained empty.
@@ -19,6 +19,8 @@
 - The 2.5 check passed lint, formatting, type checks, 97 tests, both builds and Windows launcher, Library and Catalog Playwright checks. Corrected the CSS layer order and verified the details pane screenshot.
 - S2-6 passed. [Recommendations](docs/specs/02-discovery.md#recommendations) rank up to 20 neighbors by normalized frequency and display joint counts separately. The reviewed source has no verified implications. Personal links remain independent of statistics and card content.
 - The 2.6 check passed lint, formatting, type checks, 102 tests, both builds and Windows launcher, Library and Catalog Playwright checks. Synthetic profiles covered ranking, missing data, conflicts, restart and reverse removal. Browser checks covered both link types, target lookup, navigation and retries after failed reads and writes. Full-package performance remains in 2.8.
+- S2-7 passed. [Add to Library](docs/specs/02-discovery.md#add-to-library) supports ordered selection, review, separate cards and an editable preset. API tests verified exact identities, alias isolation, retained occurrences, concurrent duplicate detection and rollback after an injected second-link failure.
+- The 2.7 check passed lint, formatting, type checks, 106 tests, both builds and Windows launcher, Library and Catalog Playwright checks. A synthetic profile covered cancellation, retry, five categorized cards, a weighted preset with literal text, linked card navigation, reimport and offline restart. Reviewed the duplicate confirmation screenshot.
 
 [Stage 1 · Library](docs/specs/01-library.md) specification published as `3295d1a`. Published 1.1 (`a9d3b22`), 1.2 (`ae79660`), 1.3 (`7ab9f79`), 1.4 (`4eb30d2`), 1.5 (`9a4c1c8`), 1.6 (`e677f6c`) and 1.7 (`eb1607c`). Stage 1 is complete.
 
@@ -52,4 +54,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: review 2.6 with the owner before starting 2.7 (Library integration).
+Next action: review 2.7 with the owner before starting 2.8 (performance and end-to-end review).

@@ -55,6 +55,10 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
+export interface LibraryHandle {
+  openCard: (id: string) => boolean;
+  refresh: () => void;
+}
 export function Library({
   messages: m,
   ref,
@@ -62,8 +66,9 @@ export function Library({
 }: {
   messages: Messages;
   shown?: boolean;
-  ref?: Ref<{ openCard: (id: string) => boolean }>;
+  ref?: Ref<LibraryHandle>;
 }) {
+  const [revision, setRevision] = useState(0);
   const [trash, setTrash] = useState<TrashEntry[]>([]);
   const [deleting, setDeleting] = useState<Category>();
   const [savingTrash, setSavingTrash] = useState(false);
@@ -109,7 +114,7 @@ export function Library({
         if (!signal.aborted) setStatus("failed");
       });
     return () => controller.abort();
-  }, [status]);
+  }, [status, revision]);
 
   const byId = new Map(categories.map((c) => [c.id, c]));
   const inTrash = active === "trash";
@@ -140,6 +145,10 @@ export function Library({
   );
   const locked = !shown || !!pending || actions.running || savingTrash;
   useImperativeHandle(ref, () => ({
+    refresh() {
+      setStatus("loading");
+      setRevision((value) => value + 1);
+    },
     openCard(id: string) {
       const card = cards.find((item) => item.id === id);
       if (

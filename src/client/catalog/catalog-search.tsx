@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import type { Messages } from "../messages.js";
 
 import { CatalogList, types } from "./catalog-list.js";
+import { TransferDialog } from "./transfer-dialog.js";
 import { TagPane } from "./tag-pane.js";
 import {
   defaultCatalogPreferences,
@@ -38,6 +39,7 @@ export function CatalogSearchPanel({
   settings,
   save,
   onOpenCard,
+  onCreated,
   onDirty,
 }: {
   messages: Messages;
@@ -45,14 +47,28 @@ export function CatalogSearchPanel({
   settings: CatalogPreferences;
   save: (value: CatalogPreferences) => void;
   onOpenCard: (id: string) => boolean;
+  onCreated: () => void;
   onDirty: (dirty: boolean) => void;
 }) {
   const [filters, setFilters] = useState(() => filtersFrom(settings));
   const [selected, setSelected] = useState<string | null>();
   const [missingCard, setMissingCard] = useState(false);
+  const [selection, setSelection] = useState<string[]>([]);
+  const [review, setReview] = useState<string[]>();
+  const [message, setMessage] = useState("");
+  const [version, setVersion] = useState(0);
+  function add(ids: string[]) {
+    if (dirty.current || saving.current) {
+      setMessage(m.catalogFinishBeforeAdding);
+      return;
+    }
+    setMessage("");
+    setReview(ids);
+  }
   const dirty = useRef(false);
   const saving = useRef(false);
   function setDirty(value: boolean) {
+    setMessage("");
     dirty.current = value;
     onDirty(value);
   }
@@ -254,6 +270,45 @@ export function CatalogSearchPanel({
             {m.catalogCopyUnderscores}
           </label>
         </div>
+        {selection.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="btn primary" onClick={() => add(selection)}>
+              {m.catalogAddLibrary} ({selection.length})
+            </button>
+            <button
+              className="btn"
+              onClick={() => {
+                setSelection([]);
+                setMessage("");
+              }}
+            >
+              {m.clearSelection}
+            </button>
+          </div>
+        )}
+        {message && (
+          <p role="status" className="catalog-help">
+            {message}
+          </p>
+        )}
+        {review && (
+          <TransferDialog
+            ids={review}
+            m={m}
+            close={() => setReview(undefined)}
+            open={onOpenCard}
+            created={(count) => {
+              setReview(undefined);
+              setSelection((current) =>
+                current.filter((id) => !review.includes(id)),
+              );
+              setVersion((old) => old + 1);
+              reset();
+              onCreated();
+              setMessage(m.catalogCreated.replace("{count}", String(count)));
+            }}
+          />
+        )}
         {invalidQuery || invalidPosts ? (
           <p role="alert" className="text-sm text-destructive">
             {invalidQuery ? m.catalogInvalidQuery : m.catalogInvalidPosts}
@@ -283,6 +338,15 @@ export function CatalogSearchPanel({
             selected={selected}
             underscores={settings.underscores}
             onSelect={select}
+            selection={selection}
+            onToggle={(id) => {
+              setMessage("");
+              setSelection((current) =>
+                current.includes(id)
+                  ? current.filter((item) => item !== id)
+                  : [...current, id],
+              );
+            }}
           />
         )}
         {(cursor || page?.next) && (
@@ -307,6 +371,8 @@ export function CatalogSearchPanel({
             </p>
           )}
           <TagPane
+            key={version}
+            onAdd={(id) => add([id])}
             shown={shown}
             id={selected}
             messages={m}

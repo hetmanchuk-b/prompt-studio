@@ -32,10 +32,12 @@ export function Catalog({
   messages: m,
   shown,
   onOpenCard,
+  onCreated,
 }: {
   messages: Messages;
   shown: boolean;
   onOpenCard: (id: string) => boolean;
+  onCreated: () => void;
 }) {
   const preferences = useCatalogPreferences(shown);
   const [tagDirty, setTagDirty] = useState(false);
@@ -456,6 +458,7 @@ export function Catalog({
             settings={preferences.settings}
             save={preferences.save}
             onOpenCard={onOpenCard}
+            onCreated={onCreated}
             onDirty={setTagDirty}
           />
         )}

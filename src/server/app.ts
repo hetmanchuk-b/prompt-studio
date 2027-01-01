@@ -1,4 +1,5 @@
 import { catalogTagRoutes } from "./catalog-tag-routes.js";
+import { catalogLibraryRoutes } from "./catalog-library-routes.js";
 import { catalogPreferenceRoutes } from "./catalog-preferences.js";
 import { searchRoutes } from "./catalog-search-routes.js";
 import { catalogRoutes } from "./catalog-routes.js";
@@ -70,6 +71,9 @@ export function createServer(env: ProfileEnvironment, port?: number) {
   });
   server.register(async (scope) => {
     catalogTagRoutes(scope, profile.catalogTags);
+  });
+  server.register(async (scope) => {
+    catalogLibraryRoutes(scope, profile.catalogLibrary);
   });
   server.register(async (scope) => {
     catalogPreferenceRoutes(scope, profile.catalogPreferences);

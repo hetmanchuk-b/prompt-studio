@@ -166,12 +166,15 @@
     height: 36px;
   }
   .catalog-search-results th:first-child {
+    width: 36px;
+  }
+  .catalog-search-results th:nth-child(2) {
     width: 31%;
   }
-  .catalog-search-results th:nth-child(3) {
+  .catalog-search-results th:nth-child(4) {
     width: 100px;
   }
-  .catalog-search-results th:nth-child(4) {
+  .catalog-search-results th:nth-child(5) {
     width: 90px;
   }
   .catalog-search-results tr[data-tag] {

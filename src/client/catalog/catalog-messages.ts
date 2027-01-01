@@ -1,5 +1,26 @@
 export const catalogMessages = {
   catalog: "Catalog",
+  catalogSelection: "Selected tags",
+  catalogSelectTag: "Select {tag}",
+  catalogAddLibrary: "Add to Library",
+  catalogReviewHelp:
+    "Review tags in selection order. Separate cards use the tag names as titles. A preset opens in the card editor.",
+  catalogNewCards: "Create separate cards",
+  catalogNewPreset: "Create preset",
+  catalogOneCard: "Create one card",
+  catalogBatchCategory: "Category for separate cards",
+  catalogReviewLoading: "Checking Library…",
+  catalogReviewFailed: "Could not load the selected tags and categories.",
+  catalogSaveFailed:
+    "Could not create cards. Review your selection and try again.",
+  catalogConflict:
+    "Tags or linked cards have changed. Close and review the selection again.",
+  catalogDuplicates: "Create new cards even for existing or repeated tags",
+  catalogOpenLibrary: "Open in Library",
+  catalogCreated: "Cards created in Library: {count}",
+  catalogFinishBeforeAdding:
+    "Save or cancel your tag edits before adding to Library.",
+  catalogReviewName: "Catalog name",
   catalogCreate: "Create tag",
   catalogUnderscores: "Show underscores",
   catalogCopyUnderscores: "Copy with underscores",

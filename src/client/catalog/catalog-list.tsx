@@ -19,12 +19,16 @@ export function CatalogList({
   selected,
   underscores,
   onSelect,
+  selection,
+  onToggle,
 }: {
   messages: Messages;
   items: CatalogHit[];
   selected?: string | null;
   underscores: boolean;
   onSelect: (id: string) => void;
+  selection: string[];
+  onToggle: (id: string) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const focus = useRef<number | null>(null);
@@ -86,7 +90,7 @@ export function CatalogList({
     count > 0 ? (
       <tr aria-hidden="true">
         <td
-          colSpan={5}
+          colSpan={6}
           style={{ height: count * rowHeight, padding: 0, border: 0 }}
         />
       </tr>
@@ -104,6 +108,9 @@ export function CatalogList({
       >
         <thead>
           <tr>
+            <th>
+              <span className="sr-only">{m.catalogSelection}</span>
+            </th>
             <th>{m.catalogTagName}</th>
             <th>{m.catalogSource}</th>
             <th>{m.catalogTagType}</th>
@@ -135,6 +142,15 @@ export function CatalogList({
                 aria-current={hit.id === selected}
                 onClick={() => onSelect(hit.id)}
               >
+                <td onClick={(event) => event.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    className="size-4 align-middle accent-[var(--accent)]"
+                    aria-label={m.catalogSelectTag.replace("{tag}", name)}
+                    checked={selection.includes(hit.id)}
+                    onChange={() => onToggle(hit.id)}
+                  />
+                </td>
                 <td>
                   <button
                     type="button"

@@ -17,6 +17,7 @@ interface TagPaneProps {
   copyUnderscores: boolean;
   underscores: boolean;
   onOpenTag: (id: string) => void;
+  onAdd: (id: string) => void;
   onClose: () => void;
   onSaved: (tag: CatalogTag) => void;
   onOpenCard: (id: string) => void;
@@ -66,6 +67,7 @@ export function TagPane({
   copyUnderscores,
   underscores,
   onOpenTag,
+  onAdd,
   onClose,
   onSaved,
   onOpenCard,
@@ -283,6 +285,13 @@ export function TagPane({
           </dl>
           {!editing && (
             <div className="catalog-tag-actions">
+              <button
+                className="btn primary"
+                disabled={saving}
+                onClick={() => onAdd(tag.id)}
+              >
+                {m.catalogAddLibrary}
+              </button>
               <button
                 className="btn"
                 onClick={() => void copy()}

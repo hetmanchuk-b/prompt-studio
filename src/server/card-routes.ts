@@ -4,9 +4,9 @@ import { CardError, type cardStore } from "./cards.js";
 import { encodedLimit, preparePreview } from "./previews.js";
 
 const cardLimit = 1024 * 1024;
-const bodyLimit = encodedLimit + cardLimit;
+export const cardBodyLimit = encodedLimit + cardLimit;
 
-async function prepareCard<T extends CardPatch>(input: T) {
+export async function prepareCard<T extends CardPatch>(input: T) {
   const { preview, ...fields } = input;
   if (Buffer.byteLength(JSON.stringify(fields)) > cardLimit)
     throw new CardError(413, "Card content is too large.");
@@ -62,6 +62,7 @@ const body = {
     },
   },
 };
+export const newCardBody = { ...body, required: ["title", "parts"] };
 
 export function cardRoutes(
   server: FastifyInstance,
@@ -102,7 +103,7 @@ export function cardRoutes(
   );
   server.post<{ Body: NewCard }>(
     path,
-    { bodyLimit, schema: { body: { ...body, required: ["title", "parts"] } } },
+    { bodyLimit: cardBodyLimit, schema: { body: newCardBody } },
     async (request, reply) => {
       const result = store.create(await prepareCard(request.body));
       return reply.code(201).send(result);
@@ -110,7 +111,7 @@ export function cardRoutes(
   );
   server.patch<{ Params: { id: string }; Body: CardPatch }>(
     path + "/:id",
-    { bodyLimit, schema: { body } },
+    { bodyLimit: cardBodyLimit, schema: { body } },
     async (request) =>
       store.update(request.params.id, await prepareCard(request.body)),
   );

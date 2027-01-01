@@ -22,6 +22,7 @@ import { checkTrash } from "./trash.e2e.ts";
 import { checkSelection } from "./selection.e2e.ts";
 import { checkDiscovery } from "./discovery.e2e.ts";
 import { checkPreviews } from "./preview.e2e.ts";
+import { checkCatalogLibrary } from "./catalog-library.e2e.ts";
 import { checkCatalogEditing } from "./catalog-edit.e2e.ts";
 import { checkCatalog } from "./catalog.e2e.ts";
 import { checkLibrary } from "./library.e2e.ts";
@@ -383,6 +384,7 @@ async function main() {
     await checkDiscovery(page, screenshot);
     await checkSelection(page, screenshot);
     await checkTrash(page, screenshot, restart);
+    await checkCatalogLibrary(page, screenshot, restart);
     assert.deepEqual(
       externalRequests,
       [],
@@ -441,5 +443,5 @@ async function main() {
 
 await main();
 process.stdout.write(
-  "S0-5/6/7/9 launch, S1-5/6/7/8/9/10 library and S2-2/3/4/5/6 catalog checks passed\n",
+  "S0-5/6/7/9 launch, S1-5/6/7/8/9/10 library and S2-2/3/4/5/6/7 catalog checks passed\n",
 );

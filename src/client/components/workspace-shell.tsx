@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Library } from "../library/library.js";
+import { Library, type LibraryHandle } from "../library/library.js";
 import { Catalog } from "../catalog/catalog.js";
 import type { Theme } from "../../shared/theme.js";
 import { ThemeControl } from "./theme-control.js";
@@ -45,7 +45,7 @@ export function WorkspaceShell({
   onThemeChange,
   onRetry,
 }: WorkspaceShellProps) {
-  const library = useRef<{ openCard: (id: string) => boolean }>(null);
+  const library = useRef<LibraryHandle>(null);
   const [view, setView] = useState<"library" | "catalog">("library");
   const statusMessage = {
     loading: messages.themeLoading,
@@ -120,6 +120,7 @@ export function WorkspaceShell({
         <Catalog
           messages={messages}
           shown={view === "catalog"}
+          onCreated={() => library.current?.refresh()}
           onOpenCard={(id) => {
             if (!library.current?.openCard(id)) return false;
             setView("library");
