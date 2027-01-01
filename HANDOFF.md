@@ -1,10 +1,12 @@
 # Handoff
 
-[Stage 3 · Workspace](docs/specs/03-workspace.md) specification published as `9485a5a`. Increment 3.1 implemented and verified locally.
+[Stage 3 · Workspace](docs/specs/03-workspace.md) specification published as `9485a5a`. Published 3.1 (`cf2db46`). Increment 3.2 implemented and verified locally.
 
 - S3-1 passed. Workspace opens first and shares the Library data and card presentation. Click or Enter inspects a single card. Library retains management controls. The shell uses a fixed three-panel layout with a stacked fallback on narrow windows. Resizing and layout recovery follow in 3.2. See the [browsing contract](docs/specs/03-browsing.md).
 - The 3.1 check passed lint, formatting, type checks, 106 tests, both builds and Windows launcher, Library and Catalog Playwright checks. Verified empty startup, themes, navigation, retry after a failed card load, keyboard selection, a new Library card visible immediately in Workspace, missing thumbnails in both views and restart. Reviewed empty and populated Workspace screenshots.
 - Repeated the standalone offline check with two synthetic million-tag imports, service restart, preset creation, linked card access, profile isolation and unchanged checkout snapshots. The repeat measured 14.5 ms median and 112.7 ms p95 over HTTP. Eleven of 60 requests exceeded the 100 ms design target.
+- S3-2 passed. [Panel layout](docs/specs/03-browsing.md#panel-layout) supports pointer and keyboard resizing, individual and full resets, collapse and automatic fitting. Migration 0011 stores preferred widths and explicit collapses in the private profile. Narrow windows can open temporary panels without rewriting preferences.
+- The 3.2 check passed lint, formatting, type checks, 111 tests, both builds and Windows launcher, Workspace, Library and Catalog Playwright checks. Covered migration from 0010, invalid settings, isolation, failed writes and retry, drag reversal and cancellation, service restart and narrow-window recovery. Reviewed desktop and compact screenshots.
 
 [Stage 2 · Catalog](docs/specs/02-catalog.md) specification published as `ad10cdd`. Published 2.1 (`80d92b1`), 2.2 (`b14d3d7`), 2.3 (`bb59e43`), 2.4 (`2b6d2f5`), 2.5 (`89206c9`), 2.6 (`02e79e0`), 2.7 (`bd5775c`) and 2.8 (`7bb351f`). Stage 2 is complete.
 
@@ -62,4 +64,4 @@
 - S0-7 passed. Production and checkout snapshots were unchanged. Launcher output contained no test profile path or theme value.
 - S0-9 passed. Playwright verified fixed and system themes, load retry and failed saves. Render tests substituted the English catalog.
 
-Next action: review 3.1 with the owner before starting 3.2 (resizing and layout recovery).
+Next action: review 3.2 with the owner before starting 3.3 (navigation and search).

@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium, expect, type Browser } from "@playwright/test";
+import { checkLayout } from "./workspace-layout.e2e.ts";
 import { checkTrash } from "./trash.e2e.ts";
 import { checkSelection } from "./selection.e2e.ts";
 import { checkDiscovery } from "./discovery.e2e.ts";
@@ -398,6 +399,7 @@ async function main() {
       second = launch(directory, port, profile);
       await second.until((out) => out.includes("Prompt Studio ready"));
     };
+    await checkLayout(page, restart, screenshot);
     await checkCatalogEditing(page, profile, screenshot, restart);
     assert.deepEqual(await (await fetch(cards)).json(), [card]);
     await checkCatalog(page, screenshot);
@@ -466,5 +468,5 @@ async function main() {
 
 await main();
 process.stdout.write(
-  "S3-1 workspace, S0-5/6/7/9 launch, S1-5/6/7/8/9/10 library and S2-2/3/4/5/6/7 catalog checks passed\n",
+  "S3-1/2 workspace, S0-5/6/7/9 launch, S1-5/6/7/8/9/10 library and S2-2/3/4/5/6/7 catalog checks passed\n",
 );

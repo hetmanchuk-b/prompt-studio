@@ -14,6 +14,8 @@ Scroll panels independently. Drag either separator to resize. Give each separato
 
 When space runs out, temporarily collapse the tree first. Keep the center usable and provide access to collapsed panels even when all three cannot fit. Restore the preferred layout when space returns. Automatic adjustments must preserve deliberate collapses and saved widths.
 
+Use horizontal arrow keys to move a focused separator by 10 px and Home to reset that side. Save a pointer resize on release. A cancelled drag restores the prior preference. When a side cannot fit beside the cards, let its toolbar button open a temporary panel that closes with Escape. Opening this panel leaves the saved layout unchanged.
+
 ## Navigation, search and sorting
 
 Use [Library search and membership rules](01-management.md#interface-and-discovery). Start with direct members. **Include subcategories** adds descendants and shows each card once. Keep **All Cards**, **Favorites**, **Recent** and **Uncategorized** accessible alongside the tree. Manage Trash in Library.

@@ -1,3 +1,4 @@
+import { WorkspacePanels, useWorkspaceLayout } from "./workspace-panels.js";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -27,6 +28,7 @@ type WorkspaceProps = {
 export function Workspace({ shown, m, data, openLibrary }: WorkspaceProps) {
   const [location, setLocation] = useState("all");
   const [selected, setSelected] = useState<string>();
+  const preferences = useWorkspaceLayout(shown);
   if (!shown) return null;
   const { cards, categories, status, refresh } = data;
   const ready = status === "ready";
@@ -72,123 +74,128 @@ export function Workspace({ shown, m, data, openLibrary }: WorkspaceProps) {
           : [m.emptyCategory, m.workspaceCategoryHelp];
 
   return (
-    <main className="workspace" aria-label={m.workspace}>
-      <nav className="workspace-nav" aria-label={m.browseLibrary}>
-        <h2 className="section-title">{m.library}</h2>
-        {views.map(({ id, label, Icon, count }) => (
-          <button
-            key={id}
-            className="nav-row"
-            aria-current={current.id === id}
-            aria-label={label}
-            onClick={() => choose(id)}
-          >
-            <Icon size={16} aria-hidden />
-            {label}
-            {ready && count !== undefined && <small>{count}</small>}
-          </button>
-        ))}
-        <div className="category-heading">
-          <h2 className="section-title">{m.categories}</h2>
-        </div>
-        {ready && !categories.length && (
-          <p className="workspace-hint">{m.workspaceCategoriesHelp}</p>
-        )}
-        {ready &&
-          visibleRows(categories, new Set()).map(({ category, depth }) => (
+    <WorkspacePanels
+      m={m}
+      preferences={preferences}
+      loading={status === "loading"}
+      navigation={
+        <nav className="workspace-nav" aria-label={m.browseLibrary}>
+          <h2 className="section-title">{m.library}</h2>
+          {views.map(({ id, label, Icon, count }) => (
             <button
+              key={id}
               className="nav-row"
-              key={category.id}
-              style={{ paddingInlineStart: 12 + Math.min(depth, 6) * 14 }}
-              aria-current={current.id === category.id}
-              onClick={() => choose(category.id)}
+              aria-current={current.id === id}
+              aria-label={label}
+              onClick={() => choose(id)}
             >
-              <CategoryIcon category={category} />
-              <span className="truncate" title={category.name}>
-                {category.name}
-              </span>
+              <Icon size={16} aria-hidden />
+              {label}
+              {ready && count !== undefined && <small>{count}</small>}
             </button>
           ))}
-      </nav>
-      <section
-        className="workspace-cards"
-        aria-label={m.workspaceCards}
-        aria-busy={status === "loading"}
-      >
-        <div className="workspace-heading">
+          <div className="category-heading">
+            <h2 className="section-title">{m.categories}</h2>
+          </div>
+          {ready && !categories.length && (
+            <p className="workspace-hint">{m.workspaceCategoriesHelp}</p>
+          )}
+          {ready &&
+            visibleRows(categories, new Set()).map(({ category, depth }) => (
+              <button
+                className="nav-row"
+                key={category.id}
+                style={{ paddingInlineStart: 12 + Math.min(depth, 6) * 14 }}
+                aria-current={current.id === category.id}
+                onClick={() => choose(category.id)}
+              >
+                <CategoryIcon category={category} />
+                <span className="truncate" title={category.name}>
+                  {category.name}
+                </span>
+              </button>
+            ))}
+        </nav>
+      }
+      inspector={
+        <aside className="workspace-inspector" aria-label={m.inspector}>
+          <div className="workspace-heading">
+            <PanelRight size={16} aria-hidden />
+            <h2>{m.inspector}</h2>
+          </div>
+          {inspected ? (
+            <InspectorSummary key={inspected.id} card={inspected} m={m} />
+          ) : (
+            <div className="workspace-placeholder">
+              <ScanEye size={30} strokeWidth={1.4} aria-hidden />
+              <p>{m.selectToInspect}</p>
+            </div>
+          )}
+        </aside>
+      }
+      heading={
+        <>
+          {" "}
           <h2 className="truncate" title={title}>
             {title}
           </h2>
           {ready && <span className="count">{visible.length}</span>}
-        </div>
-        {!ready ? (
-          <div className="empty-library">
-            <p role={status === "failed" ? "alert" : "status"}>
-              {status === "failed" ? m.libraryFailed : m.libraryLoading}
-            </p>
-            {status === "failed" && (
-              <button className="btn" onClick={refresh}>
-                {m.retry}
-              </button>
-            )}
-          </div>
-        ) : !visible.length ? (
-          <div className="empty-library">
-            <EmptyArt />
-            <h3>{empty[0]}</h3>
-            <p>{empty[1]}</p>
-            <button className="btn primary" onClick={openLibrary}>
-              {m.openLibrary}
-              <ArrowRight size={15} aria-hidden />
+        </>
+      }
+    >
+      {!ready ? (
+        <div className="empty-library">
+          <p role={status === "failed" ? "alert" : "status"}>
+            {status === "failed" ? m.libraryFailed : m.libraryLoading}
+          </p>
+          {status === "failed" && (
+            <button className="btn" onClick={refresh}>
+              {m.retry}
             </button>
-          </div>
-        ) : (
-          <div className="tiles" key={current.id}>
-            {visible.map((card) => (
-              <article
-                key={card.id}
-                className="tile"
-                data-selected={inspected === card}
-              >
-                <button
-                  className="tile-select"
-                  aria-pressed={inspected === card}
-                  aria-label={card.title}
-                  onClick={() => setSelected(card.id)}
-                >
-                  <CardFace
-                    card={card}
-                    category={byId.get(card.categoryIds[0] ?? "")}
-                    m={m}
-                  />
-                </button>
-                {inspected === card && (
-                  <CheckCircle2
-                    className="selection-check"
-                    size={16}
-                    aria-hidden
-                  />
-                )}
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-      <aside className="workspace-inspector" aria-label={m.inspector}>
-        <div className="workspace-heading">
-          <PanelRight size={16} aria-hidden />
-          <h2>{m.inspector}</h2>
+          )}
         </div>
-        {inspected ? (
-          <InspectorSummary key={inspected.id} card={inspected} m={m} />
-        ) : (
-          <div className="workspace-placeholder">
-            <ScanEye size={30} strokeWidth={1.4} aria-hidden />
-            <p>{m.selectToInspect}</p>
-          </div>
-        )}
-      </aside>
-    </main>
+      ) : !visible.length ? (
+        <div className="empty-library">
+          <EmptyArt />
+          <h3>{empty[0]}</h3>
+          <p>{empty[1]}</p>
+          <button className="btn primary" onClick={openLibrary}>
+            {m.openLibrary}
+            <ArrowRight size={15} aria-hidden />
+          </button>
+        </div>
+      ) : (
+        <div className="tiles" key={current.id}>
+          {visible.map((card) => (
+            <article
+              key={card.id}
+              className="tile"
+              data-selected={inspected === card}
+            >
+              <button
+                className="tile-select"
+                aria-pressed={inspected === card}
+                aria-label={card.title}
+                onClick={() => setSelected(card.id)}
+              >
+                <CardFace
+                  card={card}
+                  category={byId.get(card.categoryIds[0] ?? "")}
+                  m={m}
+                />
+              </button>
+              {inspected === card && (
+                <CheckCircle2
+                  className="selection-check"
+                  size={16}
+                  aria-hidden
+                />
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+    </WorkspacePanels>
   );
 }
 

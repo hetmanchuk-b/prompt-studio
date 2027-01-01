@@ -1,6 +1,7 @@
 import { catalogTagRoutes } from "./catalog-tag-routes.js";
 import { catalogLibraryRoutes } from "./catalog-library-routes.js";
 import { catalogPreferenceRoutes } from "./catalog-preferences.js";
+import { workspaceLayoutRoutes } from "./workspace-layout.js";
 import { searchRoutes } from "./catalog-search-routes.js";
 import { catalogRoutes } from "./catalog-routes.js";
 import Fastify from "fastify";
@@ -77,6 +78,7 @@ export function createServer(env: ProfileEnvironment, port?: number) {
   });
   server.register(async (scope) => {
     catalogPreferenceRoutes(scope, profile.catalogPreferences);
+    workspaceLayoutRoutes(scope, profile.workspaceLayout);
   });
   server.get("/api/health", () => ({ name: appName }));
   const path = "/api/preferences/theme";

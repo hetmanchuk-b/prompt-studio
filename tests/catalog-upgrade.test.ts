@@ -18,10 +18,12 @@ import { createServer } from "../src/server/app.js";
 import type { Card } from "../src/shared/card.js";
 import type { Tag } from "../src/shared/tag.js";
 import type { TrashEntry } from "../src/shared/trash.js";
+import { defaultWorkspaceLayout } from "../src/shared/workspace-layout.js";
+import { defaultCatalogPreferences } from "../src/shared/catalog-preferences.js";
 
 const migrations = fileURLToPath(new URL("../migrations/", import.meta.url));
 
-function olderMigrations(directory: string, end: 6 | 8 = 6) {
+function olderMigrations(directory: string, end: 6 | 8 | 10 = 6) {
   const folder = join(directory, "older-migrations");
   mkdirSync(join(folder, "meta"), { recursive: true });
   const journal = JSON.parse(
@@ -36,7 +38,8 @@ function olderMigrations(directory: string, end: 6 | 8 = 6) {
     "0004_previews",
     "0005_discovery",
     "0006_trash",
-    ...(end === 8 ? ["0007_catalog", "0008_catalog_notices"] : []),
+    ...(end >= 8 ? ["0007_catalog", "0008_catalog_notices"] : []),
+    ...(end === 10 ? ["0009_catalog_search", "0010_catalog_preferences"] : []),
   ]);
   writeFileSync(
     join(folder, "meta", "_journal.json"),
@@ -47,6 +50,62 @@ function olderMigrations(directory: string, end: 6 | 8 = 6) {
   }
   return folder;
 }
+
+test("S3-2: adding layout preferences preserves existing preferences and migration history", async () => {
+  const profile = mkdtempSync(join(tmpdir(), "studio-layout-upgrade-"));
+  const env = { PROMPT_STUDIO_PROFILE_DIR: profile };
+  const savedCatalog = { ...defaultCatalogPreferences, hidden: true };
+  try {
+    const db = new Database(join(profile, "studio.sqlite"));
+    let original: unknown[];
+    try {
+      migrate(drizzle(db), { migrationsFolder: olderMigrations(profile, 10) });
+      db.exec("UPDATE preferences SET theme='light' WHERE id=1");
+      db.prepare("INSERT INTO catalog_preferences VALUES(1,?)").run(
+        JSON.stringify(savedCatalog),
+      );
+      original = db
+        .prepare("SELECT * FROM __drizzle_migrations ORDER BY id")
+        .all();
+      expect(original).toHaveLength(11);
+    } finally {
+      db.close();
+    }
+    let upgraded: unknown[] | undefined;
+    for (let pass = 0; pass < 2; pass++) {
+      const server = createServer(env);
+      try {
+        expect(
+          (await server.inject("/api/preferences/workspace-layout")).json(),
+        ).toEqual(defaultWorkspaceLayout);
+        expect((await server.inject("/api/preferences/theme")).json()).toEqual({
+          theme: "light",
+        });
+        expect(
+          (await server.inject("/api/preferences/catalog")).json(),
+        ).toEqual(savedCatalog);
+      } finally {
+        await server.close();
+      }
+      const check = new Database(join(profile, "studio.sqlite"), {
+        readonly: true,
+      });
+      try {
+        const history = check
+          .prepare("SELECT * FROM __drizzle_migrations ORDER BY id")
+          .all();
+        expect(history.slice(0, 11)).toEqual(original);
+        expect(history).toHaveLength(12);
+        if (upgraded) expect(history).toEqual(upgraded);
+        upgraded = history;
+      } finally {
+        check.close();
+      }
+    }
+  } finally {
+    rmSync(profile, { recursive: true, force: true });
+  }
+});
 
 test("S2-4: upgrading 2.3 indexes existing imported and user aliases exactly once", async () => {
   const profile = mkdtempSync(join(tmpdir(), "catalog-23-upgrade-"));

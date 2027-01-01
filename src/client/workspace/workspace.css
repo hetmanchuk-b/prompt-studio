@@ -5,11 +5,7 @@
     display: grid;
     flex: 1;
     min-height: 0;
-    grid-template-columns: clamp(180px, 20vw, 240px) minmax(320px, 1fr) clamp(
-        280px,
-        30vw,
-        380px
-      );
+    position: relative;
     grid-template-rows: minmax(0, 1fr);
     overflow: auto;
     font-size: 14px;
@@ -126,26 +122,86 @@
     color: var(--accent);
     font-weight: 600;
   }
-  @media (max-width: 779px) {
-    .workspace {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto auto auto;
-      align-content: start;
-    }
-    .workspace > * {
-      overflow: visible;
-    }
-    .workspace-nav {
-      padding: 12px;
-      border-bottom: 1px solid var(--border);
-      border-right: none;
-    }
-    .workspace-inspector {
-      border-top: 1px solid var(--border);
-      border-left: none;
-    }
-    .workspace-placeholder {
-      padding: 24px;
-    }
+  .workspace-nav {
+    grid-column: 1;
+  }
+  .workspace-cards {
+    grid-column: 2;
+  }
+  .workspace-inspector {
+    grid-column: 3;
+  }
+  .workspace-cards > .workspace-heading {
+    position: sticky;
+    top: 0;
+    background: var(--background);
+    z-index: 1;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .workspace-heading .icon-btn:hover {
+    background: var(--hover);
+  }
+  .workspace-warning {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 16px;
+    color: var(--destructive);
+    font-size: 13px;
+  }
+  .workspace > .workspace-separator {
+    position: absolute;
+    inset-block: 0;
+    width: 10px;
+    margin-inline: -5px;
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+    z-index: 2;
+    overflow: visible;
+  }
+  .workspace-separator::before,
+  .workspace-separator::after {
+    content: "";
+    position: absolute;
+    inset: 0 4px;
+    border-radius: 3px;
+  }
+  .workspace-separator::after {
+    inset: calc(50% - 17px) 3px;
+    background: color-mix(in srgb, var(--muted-foreground) 45%, var(--border));
+  }
+  .workspace-separator:is(:hover, :focus-visible, :active)::before,
+  .workspace-separator:is(:hover, :focus-visible, :active)::after {
+    background: var(--accent);
+  }
+  .workspace > .workspace-drawer {
+    position: fixed;
+    inset: 0 auto 0 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    width: min(340px, 94vw);
+    margin: 0;
+    background: var(--card);
+    color: var(--foreground);
+  }
+  .workspace-drawer[data-side="right"] {
+    inset: 0 0 0 auto;
+  }
+  .workspace-drawer::backdrop {
+    background: #09091288;
+  }
+  .workspace-drawer > .icon-btn {
+    position: absolute;
+    right: 12px;
+    top: 14px;
+  }
+  .workspace-drawer > :is(nav, aside) {
+    min-height: 100%;
+  }
+  .workspace-drawer .workspace-nav > h2 {
+    margin-bottom: 24px;
   }
 }

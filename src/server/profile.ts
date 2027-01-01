@@ -1,6 +1,7 @@
 import { catalogTags } from "./catalog-tags.js";
 import { catalogLibrary } from "./catalog-library.js";
 import { catalogPreferences } from "./catalog-preferences.js";
+import { workspaceLayout } from "./workspace-layout.js";
 import { catalogSearch } from "./catalog-search.js";
 import { refreshCatalogIndex } from "./catalog-index.js";
 import { dirname } from "node:path";
@@ -54,6 +55,7 @@ export function openProfile(env: ProfileEnvironment) {
       catalogTags: catalogTags(db),
       catalogLibrary: catalogLibrary(db, cards),
       catalogPreferences: catalogPreferences(db),
+      workspaceLayout: workspaceLayout(db),
       categories,
       trash: trashStore(db, cards, categories),
       tags: tagStore(db),
