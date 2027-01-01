@@ -1,5 +1,14 @@
 export const catalogMessages = {
   catalog: "Catalog",
+  catalogCreate: "Create tag",
+  catalogUnderscores: "Show underscores",
+  catalogCopyUnderscores: "Copy with underscores",
+  catalogDiscardEdits: "Discard unsaved tag changes?",
+  catalogMissingCard: "This card is unavailable. Check Library and try again.",
+  catalogSettingsLoad: "Could not load catalog preferences.",
+  catalogSettingsSave:
+    "Could not save catalog preferences. Your choices still apply in this session.",
+  catalogFinishEdits: "Save or cancel your tag edits before importing.",
   workspaceViews: "Workspace views",
   catalogIntro:
     "Search names and aliases using words or fragments in any order.",

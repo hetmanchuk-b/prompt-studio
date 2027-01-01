@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Library } from "../library/library.js";
 import { Catalog } from "../catalog/catalog.js";
 import type { Theme } from "../../shared/theme.js";
@@ -45,6 +45,7 @@ export function WorkspaceShell({
   onThemeChange,
   onRetry,
 }: WorkspaceShellProps) {
+  const library = useRef<{ openCard: (id: string) => boolean }>(null);
   const [view, setView] = useState<"library" | "catalog">("library");
   const statusMessage = {
     loading: messages.themeLoading,
@@ -113,10 +114,18 @@ export function WorkspaceShell({
         </div>
       )}
       <div className={view === "library" ? "flex flex-1 min-h-0" : "hidden"}>
-        <Library messages={messages} shown={view === "library"} />
+        <Library ref={library} messages={messages} shown={view === "library"} />
       </div>
       <div className={view === "catalog" ? "flex flex-1 min-h-0" : "hidden"}>
-        <Catalog messages={messages} shown={view === "catalog"} />
+        <Catalog
+          messages={messages}
+          shown={view === "catalog"}
+          onOpenCard={(id) => {
+            if (!library.current?.openCard(id)) return false;
+            setView("library");
+            return true;
+          }}
+        />
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ import {
 } from "../../shared/catalog-import.js";
 import type { Messages } from "../messages.js";
 import { issueReason, PreviewPanel } from "./import-preview.js";
+import { useCatalogPreferences } from "./use-catalog-preferences.js";
 import { CatalogSearchPanel } from "./catalog-search.js";
 
 const importsPath = "/api/catalog/imports";
@@ -30,10 +31,14 @@ type Operation =
 export function Catalog({
   messages: m,
   shown,
+  onOpenCard,
 }: {
   messages: Messages;
   shown: boolean;
+  onOpenCard: (id: string) => boolean;
 }) {
+  const preferences = useCatalogPreferences(shown);
+  const [tagDirty, setTagDirty] = useState(false);
   const importOptions = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<ImportStatus | null>(null);
   const [checked, setChecked] = useState(false);
@@ -195,7 +200,7 @@ export function Catalog({
   const invalidSize = [tags, pairs].some(
     (file) => file && (!file.size || file.size > maxFileBytes),
   );
-  const unavailable = !checked || operation !== "idle" || !!status;
+  const unavailable = tagDirty || !checked || operation !== "idle" || !!status;
   const transferring = status?.state === "transferring";
   const interrupted =
     transferring && status.kind === "local" && operation === "idle";
@@ -228,7 +233,7 @@ export function Catalog({
       className="catalog flex-1 overflow-auto p-5 sm:p-7"
       aria-label={m.catalog}
     >
-      <div className="mx-auto grid max-w-4xl gap-5">
+      <div className="mx-auto grid max-w-7xl gap-5">
         <header className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold tracking-tight">
@@ -432,9 +437,29 @@ export function Catalog({
             )}
           </div>
         )}
-        {!status && operation === "idle" && (
-          <CatalogSearchPanel messages={m} shown={shown && checked} />
+        {preferences.error && (
+          <div className="flex items-center gap-2">
+            <p role="alert" className="text-sm text-destructive">
+              {preferences.settings
+                ? m.catalogSettingsSave
+                : m.catalogSettingsLoad}
+            </p>
+            <button className="btn" onClick={preferences.retry}>
+              {m.retry}
+            </button>
+          </div>
         )}
+        {!status && operation === "idle" && preferences.settings && (
+          <CatalogSearchPanel
+            messages={m}
+            shown={shown && checked}
+            settings={preferences.settings}
+            save={preferences.save}
+            onOpenCard={onOpenCard}
+            onDirty={setTagDirty}
+          />
+        )}
+        {tagDirty && <p className="catalog-help">{m.catalogFinishEdits}</p>}
         <div
           ref={importOptions}
           tabIndex={-1}

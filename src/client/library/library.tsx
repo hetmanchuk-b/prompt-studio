@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  type Ref,
+  useMemo,
+  useState,
+} from "react";
 import {
   Trash2,
   Clock3,
@@ -51,10 +57,12 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
 export function Library({
   messages: m,
+  ref,
   shown = true,
 }: {
   messages: Messages;
   shown?: boolean;
+  ref?: Ref<{ openCard: (id: string) => boolean }>;
 }) {
   const [trash, setTrash] = useState<TrashEntry[]>([]);
   const [deleting, setDeleting] = useState<Category>();
@@ -131,6 +139,23 @@ export function Library({
     },
   );
   const locked = !shown || !!pending || actions.running || savingTrash;
+  useImperativeHandle(ref, () => ({
+    openCard(id: string) {
+      const card = cards.find((item) => item.id === id);
+      if (
+        !card ||
+        editor ||
+        busy ||
+        pending ||
+        actions.running ||
+        savingTrash ||
+        status !== "ready"
+      )
+        return false;
+      setEditor({ kind: "card", card });
+      return true;
+    },
+  }));
   const { selection, chosen } = actions;
   const favorites = cards.filter((c) => c.favorite).length;
   const counts = new Map<string, number>();

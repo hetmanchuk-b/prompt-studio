@@ -186,7 +186,7 @@ export async function checkCatalog(
 
   const search = page.getByRole("searchbox", { name: "Search tags" });
   const results = page.getByRole("table", { name: "Catalog results" });
-  const rows = results.locator("tbody tr");
+  const rows = results.locator("tbody tr[data-tag]");
   const searchEndpoint = "**/api/catalog/search";
   await search.fill("LAKE");
   await expect(
@@ -210,25 +210,43 @@ export async function checkCatalog(
   await activate();
   await search.fill("alias marker");
   await expect(rows).toHaveCount(1);
-  await expect(
-    results.getByRole("cell", { name: "search fixture 000", exact: true }),
-  ).toBeVisible();
+  const imported = results.getByRole("cell", {
+    name: "search fixture 000",
+    exact: true,
+  });
+  await imported.click();
+  const details = page.locator(".catalog-tag-pane");
+  await expect(details.getByText("marker alias")).toBeVisible();
+  await button("Edit tag").click();
+  await expect(details.getByLabel("Canonical name")).toHaveCount(0);
+  await details.getByLabel("Custom aliases").fill("personal sample");
+  await button("Save tag").click();
+  await expect(details.getByText("personal sample")).toBeVisible();
+  await expect(details.getByText("marker alias")).toBeVisible();
+  await button("Close details").click();
   await page
     .getByRole("checkbox", { name: "Character", exact: true })
     .uncheck();
   await expect(page.getByText("No matching tags.")).toBeVisible();
   await button("Clear search and filters").click();
   await search.fill("fixture search");
-  await expect(rows).toHaveCount(100);
+  await expect(results).toHaveAttribute("aria-rowcount", "101");
+  await expect(rows.first()).toContainText("search fixture 101");
+  expect(await rows.count()).toBeLessThan(100);
+  await rows.first().getByRole("button").press("End");
+  await expect(rows.last()).toContainText("search fixture 002");
+  await expect(rows.last().getByRole("button")).toBeFocused();
+  await rows.last().getByRole("button").press("Home");
+  await expect(rows.first()).toContainText("search fixture 101");
   const firstPage = await rows.allTextContents();
   await expect(button("Previous page")).toBeDisabled();
   await button("Next page").click();
   await expect(rows).toHaveCount(2);
-  for (const row of await rows.allTextContents())
-    expect(firstPage).not.toContain(row);
+  await expect(rows.first()).toContainText("search fixture 001");
+  await expect(rows.last()).toContainText("search fixture 000");
   await expect(button("Next page")).toBeDisabled();
   await button("Previous page").click();
-  await expect(rows).toHaveCount(100);
+  await expect(results).toHaveAttribute("aria-rowcount", "101");
   expect(await rows.allTextContents()).toEqual(firstPage);
   await page.getByLabel("Min. posts").fill("101");
   await expect(rows).toHaveCount(1);
@@ -239,14 +257,14 @@ export async function checkCatalog(
 
   // Simulate an expired cursor and verify that the next request restarts at page one.
   await page.getByLabel("Min. posts").fill("");
-  await expect(rows).toHaveCount(100);
+  await expect(results).toHaveAttribute("aria-rowcount", "101");
   await page.route(searchEndpoint, async (route) => {
     if (route.request().postDataJSON().cursor)
       await route.fulfill({ status: 409 });
     else await route.continue();
   });
   await button("Next page").click();
-  await expect(rows).toHaveCount(100);
+  await expect(results).toHaveAttribute("aria-rowcount", "101");
   await expect(button("Previous page")).toBeDisabled();
   await page.unroute(searchEndpoint);
 

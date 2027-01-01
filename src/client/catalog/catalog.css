@@ -121,19 +121,86 @@
   .catalog-search-options input[type="checkbox"] {
     accent-color: var(--accent);
   }
+  .catalog-browse {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+  .catalog-detail-column {
+    min-width: 0;
+    max-height: max(430px, calc(100dvh - 195px));
+    overflow: auto;
+    border-radius: 10px;
+  }
+  @media (min-width: 1000px) {
+    .catalog-browse.with-details {
+      grid-template-columns: minmax(0, 1fr) 350px;
+    }
+  }
+  @media (max-width: 999px) {
+    .catalog-detail-column {
+      grid-row: 1;
+      max-height: 65dvh;
+    }
+  }
   .catalog-search-results {
-    max-height: 200px;
+    max-height: clamp(216px, calc(100dvh - 496px), 540px);
     overflow: auto;
     border: 1px solid var(--border);
     border-radius: 7px;
+    overflow-anchor: none;
+    scroll-padding-top: 36px;
+  }
+  .catalog-search-results table {
+    table-layout: fixed;
+    min-width: 540px;
+    border-collapse: separate;
+    border-spacing: 0;
   }
   .catalog-search-results th {
     position: sticky;
     top: 0;
-    background: var(--card);
+    background: var(--muted);
+    z-index: 1;
+    height: 36px;
   }
-  .catalog-search-results td:first-child {
-    white-space: normal;
-    overflow-wrap: anywhere;
+  .catalog-search-results th:first-child {
+    width: 31%;
+  }
+  .catalog-search-results th:nth-child(3) {
+    width: 100px;
+  }
+  .catalog-search-results th:nth-child(4) {
+    width: 90px;
+  }
+  .catalog-search-results tr[data-tag] {
+    cursor: pointer;
+  }
+  .catalog-search-results tr[data-tag]:hover {
+    background: var(--muted);
+  }
+  .catalog-search-results tr[aria-current="true"] {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+  .catalog-search-results tr[data-tag] td {
+    height: 36px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-block: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .catalog-search-results td button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    font-weight: 600;
+    outline-offset: -2px;
+  }
+  .catalog-search-results tr[aria-current="true"] button {
+    color: var(--accent);
   }
 }

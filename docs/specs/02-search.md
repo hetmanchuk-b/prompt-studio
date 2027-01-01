@@ -12,7 +12,7 @@ Match every term as a substring in any order. Prefer the exact normalized canoni
 
 Omit categories to include all five types. An empty category list selects none. Bounds on post counts are inclusive and exclude unknown counts. Hidden and outdated default to false and can be selected independently. The optional Library filter checks for a personal tag link. Apply filters before pagination.
 
-Return at most 100 rows with a continuation cursor or null. A changed catalog invalidates old pages. Restart from the first page on a stale cursor. Do not put private query text into URLs or logs. Debounce input for 125 ms and ignore obsolete responses. Defer editing and preference persistence to 2.5.
+Return at most 100 rows with a continuation cursor or null. A changed catalog invalidates old pages. Restart from the first page on a stale cursor. Do not put private query text into URLs or logs. Debounce input for 125 ms and ignore obsolete responses. See [editing and preferences](02-discovery.md) for persisted filters and display choices.
 
 ## Million-tag benchmark
 

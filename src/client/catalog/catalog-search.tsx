@@ -1,28 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   CatalogPage,
   CatalogSearch,
 } from "../../shared/catalog-search.js";
+import { Plus } from "lucide-react";
 import type { Messages } from "../messages.js";
 
-const types = [
-  [0, "catalogGeneral"],
-  [1, "catalogArtist"],
-  [3, "catalogCopyright"],
-  [4, "catalogCharacter"],
-  [5, "catalogMeta"],
-] as const;
+import { CatalogList, types } from "./catalog-list.js";
+import { TagPane } from "./tag-pane.js";
+import {
+  defaultCatalogPreferences,
+  type CatalogPreferences,
+} from "../../shared/catalog-preferences.js";
 
-const defaultFilters = {
-  query: "",
-  categories: types.map(([value]) => Number(value)),
-  minPosts: "",
-  maxPosts: "",
-  hidden: false,
-  outdated: false,
-  inLibrary: false,
-};
+function filtersFrom(value: CatalogPreferences) {
+  return {
+    query: "",
+    categories: value.categories,
+    minPosts: value.minPosts?.toString() ?? "",
+    maxPosts: value.maxPosts?.toString() ?? "",
+    hidden: value.hidden,
+    outdated: value.outdated,
+    inLibrary: value.inLibrary,
+  };
+}
 
+const defaultFilters = filtersFrom(defaultCatalogPreferences);
 type Filters = typeof defaultFilters;
 
 function invalidCount(value: string) {
@@ -34,11 +37,34 @@ function invalidCount(value: string) {
 export function CatalogSearchPanel({
   messages: m,
   shown,
+  settings,
+  save,
+  onOpenCard,
+  onDirty,
 }: {
   messages: Messages;
   shown: boolean;
+  settings: CatalogPreferences;
+  save: (value: CatalogPreferences) => void;
+  onOpenCard: (id: string) => boolean;
+  onDirty: (dirty: boolean) => void;
 }) {
-  const [filters, setFilters] = useState(defaultFilters);
+  const [filters, setFilters] = useState(() => filtersFrom(settings));
+  const [selected, setSelected] = useState<string | null>();
+  const [missingCard, setMissingCard] = useState(false);
+  const dirty = useRef(false);
+  const saving = useRef(false);
+  function setDirty(value: boolean) {
+    dirty.current = value;
+    onDirty(value);
+  }
+  function select(id?: string | null) {
+    if (saving.current || id === selected) return;
+    if (dirty.current && !window.confirm(m.catalogDiscardEdits)) return;
+    setDirty(false);
+    setMissingCard(false);
+    setSelected(id);
+  }
   const [cursors, setCursors] = useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; page?: CatalogPage }>();
@@ -70,7 +96,25 @@ export function CatalogSearchPanel({
   const page = current?.page;
 
   function update(changes: Partial<Filters>) {
-    setFilters((old) => ({ ...old, ...changes }));
+    const next = { ...filters, ...changes };
+    setFilters(next);
+    const { minPosts: min, maxPosts: max } = next;
+    if (
+      Object.keys(changes).some((key) => key !== "query") &&
+      !invalidCount(min) &&
+      !invalidCount(max) &&
+      !(min && max && Number(min) > Number(max))
+    ) {
+      save({
+        ...settings,
+        categories: next.categories,
+        minPosts: min === "" ? null : Number(min),
+        maxPosts: max === "" ? null : Number(max),
+        hidden: next.hidden,
+        outdated: next.outdated,
+        inLibrary: next.inLibrary,
+      });
+    }
     setCursors([]);
     setResult(undefined);
     setAttempt((old) => old + 1);
@@ -107,207 +151,236 @@ export function CatalogSearchPanel({
   }, [body, cursor, invalidPosts, invalidQuery, key, shown]);
 
   return (
-    <section
-      className="catalog-panel catalog-search"
-      aria-labelledby="catalog-search-heading"
+    <div
+      className={
+        selected === undefined
+          ? "catalog-browse"
+          : "catalog-browse with-details"
+      }
     >
-      <h3 id="catalog-search-heading" className="font-semibold">
-        {m.catalogSearch}
-      </h3>
-      <div className="flex flex-wrap items-end gap-2">
-        <input
-          aria-label={m.catalogSearch}
-          className="field flex-1"
-          type="search"
-          placeholder={m.catalogSearchPlaceholder}
-          maxLength={256}
-          value={query}
-          aria-invalid={invalidQuery}
-          onChange={(event) => update({ query: event.currentTarget.value })}
-        />
-        <button className="btn" onClick={() => update(defaultFilters)}>
-          {m.catalogClearSearch}
-        </button>
-      </div>
-      <fieldset className="catalog-search-options">
-        <legend className="label">{m.catalogTypes}</legend>
-        {types.map(([value, label]) => (
-          <label key={value}>
+      <section
+        className="catalog-panel catalog-search"
+        aria-labelledby="catalog-search-heading"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <h3 id="catalog-search-heading" className="font-semibold">
+            {m.catalogSearch}
+          </h3>
+          <button
+            className="btn primary"
+            onClick={() => select(null)}
+            disabled={selected === null}
+          >
+            <Plus size={16} />
+            {m.catalogCreate}
+          </button>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <input
+            aria-label={m.catalogSearch}
+            className="field flex-1"
+            type="search"
+            placeholder={m.catalogSearchPlaceholder}
+            maxLength={256}
+            value={query}
+            aria-invalid={invalidQuery}
+            onChange={(event) => update({ query: event.currentTarget.value })}
+          />
+          <button className="btn" onClick={() => update(defaultFilters)}>
+            {m.catalogClearSearch}
+          </button>
+        </div>
+        <fieldset className="catalog-search-options">
+          <legend className="label">{m.catalogTypes}</legend>
+          {types.map(([value, label]) => (
+            <label key={value}>
+              <input
+                type="checkbox"
+                checked={categories.includes(value)}
+                onChange={(event) =>
+                  update({
+                    categories: event.currentTarget.checked
+                      ? [...categories, value]
+                      : categories.filter((type) => type !== value),
+                  })
+                }
+              />
+              {m[label]}
+            </label>
+          ))}
+        </fieldset>
+        <div className="catalog-search-options">
+          <label className="label">
+            {m.catalogMinimumPosts}
             <input
-              type="checkbox"
-              checked={categories.includes(value)}
+              className="field"
+              type="number"
+              min={0}
+              max={Number.MAX_SAFE_INTEGER}
+              value={minPosts}
+              aria-invalid={invalidPosts}
               onChange={(event) =>
-                update({
-                  categories: event.currentTarget.checked
-                    ? [...categories, value]
-                    : categories.filter((type) => type !== value),
-                })
+                update({ minPosts: event.currentTarget.value })
               }
             />
-            {m[label]}
           </label>
-        ))}
-      </fieldset>
-      <div className="catalog-search-options">
-        <label className="label">
-          {m.catalogMinimumPosts}
-          <input
-            className="field"
-            type="number"
-            min={0}
-            max={Number.MAX_SAFE_INTEGER}
-            value={minPosts}
-            aria-invalid={invalidPosts}
-            onChange={(event) =>
-              update({ minPosts: event.currentTarget.value })
-            }
-          />
-        </label>
-        <label className="label">
-          {m.catalogMaximumPosts}
-          <input
-            className="field"
-            type="number"
-            min={0}
-            max={Number.MAX_SAFE_INTEGER}
-            value={maxPosts}
-            aria-invalid={invalidPosts}
-            onChange={(event) =>
-              update({ maxPosts: event.currentTarget.value })
-            }
-          />
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={inLibrary}
-            onChange={(event) =>
-              update({ inLibrary: event.currentTarget.checked })
-            }
-          />
-          {m.catalogInLibrary}
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={hidden}
-            onChange={(event) =>
-              update({ hidden: event.currentTarget.checked })
-            }
-          />
-          {m.catalogHidden}
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={outdated}
-            onChange={(event) =>
-              update({ outdated: event.currentTarget.checked })
-            }
-          />
-          {m.catalogOutdated}
-        </label>
-      </div>
-      {invalidQuery || invalidPosts ? (
-        <p role="alert" className="text-sm text-destructive">
-          {invalidQuery ? m.catalogInvalidQuery : m.catalogInvalidPosts}
-        </p>
-      ) : !current ? (
-        <p role="status" className="catalog-help">
-          {m.catalogSearching}
-        </p>
-      ) : !page ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <p role="alert" className="text-sm text-destructive">
-            {m.catalogSearchFailed}
-          </p>
-          <button className="btn" onClick={() => setAttempt((old) => old + 1)}>
-            {m.retry}
-          </button>
-        </div>
-      ) : !page.items.length ? (
-        <p role="status" className="catalog-help">
-          {m.catalogNoResults}
-        </p>
-      ) : (
-        <div
-          className="catalog-search-results"
-          tabIndex={0}
-          role="region"
-          aria-label={m.catalogResults}
-        >
-          <table className="catalog-issues" aria-label={m.catalogResults}>
-            <thead>
-              <tr>
-                <th>{m.catalogTagName}</th>
-                <th>{m.catalogSource}</th>
-                <th>{m.catalogTagType}</th>
-                <th>{m.catalogPostCount}</th>
-                <th>{m.catalogTagStatus}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((hit) => (
-                <tr key={hit.id}>
-                  <td>{hit.name.replaceAll("_", " ")}</td>
-                  <td
-                    className="max-w-52 truncate"
-                    title={hit.source ?? undefined}
-                  >
-                    {hit.source?.replace(/^local:/, "") ??
-                      m.catalogManualSource}
-                  </td>
-                  <td>
-                    {m[types.find(([value]) => value === hit.category)![1]]}
-                  </td>
-                  <td>
-                    {hit.postCount?.toLocaleString("en-US") ??
-                      m.catalogUnknownCount}
-                  </td>
-                  <td>
-                    {[
-                      hit.inLibrary && m.catalogInLibrary,
-                      hit.hidden && m.catalogHidden,
-                      hit.outdated && m.catalogOutdated,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {(cursor || page?.next) && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <button
-            className="btn"
-            disabled={!cursor}
-            onClick={() => {
-              setCursors((old) => old.slice(0, -1));
-              setResult(undefined);
-            }}
-          >
-            {m.catalogPreviousPage}
-          </button>
-          <span className="catalog-help" role="status">
-            {m.catalogPage.replace("{number}", String(cursors.length + 1))}
-          </span>
-          <button
-            className="btn"
-            disabled={!page?.next}
-            onClick={() => {
-              if (page?.next) {
-                setCursors((old) => [...old, page.next!]);
-                setResult(undefined);
+          <label className="label">
+            {m.catalogMaximumPosts}
+            <input
+              className="field"
+              type="number"
+              min={0}
+              max={Number.MAX_SAFE_INTEGER}
+              value={maxPosts}
+              aria-invalid={invalidPosts}
+              onChange={(event) =>
+                update({ maxPosts: event.currentTarget.value })
               }
+            />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={inLibrary}
+              onChange={(event) =>
+                update({ inLibrary: event.currentTarget.checked })
+              }
+            />
+            {m.catalogInLibrary}
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={hidden}
+              onChange={(event) =>
+                update({ hidden: event.currentTarget.checked })
+              }
+            />
+            {m.catalogHidden}
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={outdated}
+              onChange={(event) =>
+                update({ outdated: event.currentTarget.checked })
+              }
+            />
+            {m.catalogOutdated}
+          </label>
+        </div>
+        <div className="catalog-search-options border-t border-border pt-2">
+          <label>
+            <input
+              type="checkbox"
+              checked={settings.underscores}
+              onChange={(e) =>
+                save({ ...settings, underscores: e.target.checked })
+              }
+            />
+            {m.catalogUnderscores}
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={settings.copyUnderscores}
+              onChange={(e) =>
+                save({ ...settings, copyUnderscores: e.target.checked })
+              }
+            />
+            {m.catalogCopyUnderscores}
+          </label>
+        </div>
+        {invalidQuery || invalidPosts ? (
+          <p role="alert" className="text-sm text-destructive">
+            {invalidQuery ? m.catalogInvalidQuery : m.catalogInvalidPosts}
+          </p>
+        ) : !current ? (
+          <p role="status" className="catalog-help">
+            {m.catalogSearching}
+          </p>
+        ) : !page ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-sm text-destructive">
+              {m.catalogSearchFailed}
+            </p>
+            <button
+              className="btn"
+              onClick={() => setAttempt((old) => old + 1)}
+            >
+              {m.retry}
+            </button>
+          </div>
+        ) : !page.items.length ? (
+          <p role="status" className="catalog-help">
+            {m.catalogNoResults}
+          </p>
+        ) : (
+          <CatalogList
+            key={key}
+            messages={m}
+            items={page.items}
+            selected={selected}
+            underscores={settings.underscores}
+            onSelect={select}
+          />
+        )}
+        {(cursor || page?.next) && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              className="btn"
+              disabled={!cursor}
+              onClick={() => {
+                setCursors((old) => old.slice(0, -1));
+                setResult(undefined);
+              }}
+            >
+              {m.catalogPreviousPage}
+            </button>
+            <span className="catalog-help" role="status">
+              {m.catalogPage.replace("{number}", String(cursors.length + 1))}
+            </span>
+            <button
+              className="btn"
+              disabled={!page?.next}
+              onClick={() => {
+                if (page?.next) {
+                  setCursors((old) => [...old, page.next!]);
+                  setResult(undefined);
+                }
+              }}
+            >
+              {m.catalogNextPage}
+            </button>
+          </div>
+        )}
+      </section>
+      {selected !== undefined && (
+        <div className="catalog-detail-column" key={selected ?? "new"}>
+          {missingCard && (
+            <p role="alert" className="text-destructive text-sm">
+              {m.catalogMissingCard}
+            </p>
+          )}
+          <TagPane
+            shown={shown}
+            id={selected}
+            messages={m}
+            copyUnderscores={settings.copyUnderscores}
+            onClose={() => select(undefined)}
+            onSaved={(tag) => {
+              setDirty(false);
+              setSelected(tag.id);
+              update({});
             }}
-          >
-            {m.catalogNextPage}
-          </button>
+            onOpenCard={(id) => setMissingCard(!onOpenCard(id))}
+            onBusy={(value) => {
+              saving.current = value;
+            }}
+            onDirty={setDirty}
+          />
         </div>
       )}
-    </section>
+    </div>
   );
 }

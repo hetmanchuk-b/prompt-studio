@@ -4,6 +4,7 @@
 @import "./library/selection.css";
 @import "./library/trash.css";
 @import "./catalog/catalog.css";
+@import "./catalog/tag-pane.css";
 
 @custom-variant dark (&:is(.dark *));
 

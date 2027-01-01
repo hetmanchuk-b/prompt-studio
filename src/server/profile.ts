@@ -1,3 +1,5 @@
+import { catalogTags } from "./catalog-tags.js";
+import { catalogPreferences } from "./catalog-preferences.js";
 import { catalogSearch } from "./catalog-search.js";
 import { refreshCatalogIndex } from "./catalog-index.js";
 import { dirname } from "node:path";
@@ -48,6 +50,8 @@ export function openProfile(env: ProfileEnvironment) {
     return {
       directory: dirname(db.name),
       search: catalogSearch(db),
+      catalogTags: catalogTags(db),
+      catalogPreferences: catalogPreferences(db),
       categories,
       trash: trashStore(db, cards, categories),
       tags: tagStore(db),

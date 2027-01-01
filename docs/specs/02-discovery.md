@@ -12,6 +12,14 @@ Store the exact original name, for example `blue_eyes`. Display `blue eyes` by d
 
 Details show the canonical name, type, post count when known, source, status, aliases, optional user description and notes, links to personal cards and available relationships. Allow users to create custom tags, edit personal fields, hide or unhide a tag and open linked cards. Distinguish source aliases from editable custom aliases.
 
+### Editing and preferences (2.5)
+
+Manual tags use a separate namespace and default to General. Preserve exact spelling after trimming the name. Reject duplicate manual names. Only manual tags allow changing the canonical name and type. Personal edits to any tag cover its display name, description, notes and custom aliases. Each alias occupies one line. Keep imported aliases read-only. Hiding and renaming never modify Library tags or card content.
+
+Remember the selected categories, post count range, Library, Hidden and Outdated filters and the two underscore switches per profile. Both switches default to spaces. Copy from the canonical name independently of the display label. Clear search and filters without resetting the format switches. Search text, selection and open drafts are transient.
+
+Keep server pages bounded and render a window of visible rows with keyboard navigation. Open linked active cards in the Library editor. Show existing personal relationships. Recommendation ranking and relationship controls follow in 2.6, creation of Library links in 2.7.
+
 ## Search
 
 Match names and aliases case-insensitively. Treat spaces and underscores alike. All query terms must match, in any order, including partial words. For example, `blue_eyes`, `blue eyes`, `eyes blue` and `blu ey` should find the same tag.
